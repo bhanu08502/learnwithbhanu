@@ -1,0 +1,18 @@
+---
+interface Props {
+  eyebrow: string;
+  title: string;
+  description?: string;
+}
+const { eyebrow, title, description } = Astro.props;
+---
+
+<section class="relative overflow-hidden border-b border-line">
+  <div class="blueprint pointer-events-none absolute inset-0" aria-hidden="true"></div>
+  <div class="container-page relative pt-16 pb-12 sm:pt-20 fade-up">
+    <p class="eyebrow">{eyebrow}</p>
+    <h1 class="mt-4 max-w-3xl text-4xl sm:text-5xl font-extrabold tracking-[-0.035em] leading-[1.05]">{title}</h1>
+    {description && <p class="mt-5 max-w-2xl text-lg text-muted leading-relaxed">{description}</p>}
+    <slot />
+  </div>
+</section>
