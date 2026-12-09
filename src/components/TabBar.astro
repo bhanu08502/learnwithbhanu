@@ -1,0 +1,34 @@
+---
+/**
+ * Renders a row of tabs. Pair with sibling elements marked
+ * `class="tab-panel" data-panel="<value>"` inside the same page.
+ */
+interface Props {
+  tabs: { value: string; label: string; count?: number }[];
+  label: string;
+}
+const { tabs, label } = Astro.props;
+---
+
+<div class="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1" role="tablist" aria-label={label}>
+  {tabs.map((tab, i) => (
+    <button type="button" role="tab" aria-selected={i === 0 ? 'true' : 'false'} data-tab={tab.value} class="tab-btn">
+      {tab.label}
+      {tab.count !== undefined && <span class="ml-1.5 opacity-60 font-mono text-[11px]">{tab.count}</span>}
+    </button>
+  ))}
+</div>
+
+<script>
+  const tabs = document.querySelectorAll<HTMLButtonElement>('.tab-btn');
+  const panels = document.querySelectorAll<HTMLElement>('.tab-panel');
+
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+      panels.forEach((panel) => {
+        panel.hidden = panel.dataset.panel !== tab.dataset.tab;
+      });
+    });
+  });
+</script>

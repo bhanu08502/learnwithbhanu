@@ -2,44 +2,56 @@
 import Layout from '../layouts/Layout.astro';
 import Icon from '../components/Icon.astro';
 import TechLogo from '../components/TechLogo.astro';
+import { site, about, stats, expertise } from '../data/site';
 
-const roleLine = [
-  'Cloud Architect', 'Multi Cloud', 'DevOps', 'DevSecOps', 'IaC', 'GitOps',
-  'Observability', 'Cloud Security', 'AI Enthusiast',
-];
-
-const skills = [
-  'AWS', 'Azure', 'Oracle Cloud Infrastructure', 'Terraform', 'Kubernetes', 'Helm charts',
-  'Serverless framework', 'Event Driven Architectures', 'DevOps', 'DevSecOps', 'Python',
-  'Shell Script', 'PowerShell', 'Groovy',
-];
-
-const skillLogos: Record<string, string> = {
-  AWS: 'aws',
-  Azure: 'azure',
-  'Oracle Cloud Infrastructure': 'oci',
-  Terraform: 'terraform',
-  Kubernetes: 'kubernetes',
-  'Helm charts': 'helm',
-  'Serverless framework': 'serverless',
-  'Event Driven Architectures': 'eda',
-  DevOps: 'devops',
-  DevSecOps: 'devsecops',
-  Python: 'python',
-  'Shell Script': 'shell',
-  PowerShell: 'powershell',
-  Groovy: 'groovy',
-};
-
-const focusAreas = [
-  'Cloud-Native Architecture', 'Kubernetes Platforms', 'Infrastructure as Code',
-  'CI/CD Automation', 'Platform Reliability', 'Security', 'GitOps', 'DevSecOps',
+const skillGroups = [
+  {
+    label: 'Cloud platforms',
+    items: [
+      { name: 'AWS', logo: 'aws' },
+      { name: 'Azure', logo: 'azure' },
+      { name: 'Google Cloud', logo: 'googlecloud' },
+      { name: 'Oracle Cloud', logo: 'oci' },
+    ],
+  },
+  {
+    label: 'Platform & delivery',
+    items: [
+      { name: 'Kubernetes', logo: 'kubernetes' },
+      { name: 'Helm', logo: 'helm' },
+      { name: 'Terraform', logo: 'terraform' },
+      { name: 'Docker', logo: 'docker' },
+      { name: 'Jenkins', logo: 'jenkins' },
+      { name: 'GitHub Actions', logo: 'githubactions' },
+      { name: 'Serverless', logo: 'serverless' },
+      { name: 'Event-driven', logo: 'eda' },
+    ],
+  },
+  {
+    label: 'Security & operations',
+    items: [
+      { name: 'DevOps', logo: 'devops' },
+      { name: 'DevSecOps', logo: 'devsecops' },
+      { name: 'Vault', logo: 'vault' },
+      { name: 'Prometheus', logo: 'prometheus' },
+      { name: 'Grafana', logo: 'grafana' },
+    ],
+  },
+  {
+    label: 'Languages & scripting',
+    items: [
+      { name: 'Python', logo: 'python' },
+      { name: 'Shell', logo: 'shell' },
+      { name: 'PowerShell', logo: 'powershell' },
+      { name: 'Groovy', logo: 'groovy' },
+    ],
+  },
 ];
 
 const contacts = [
-  { name: 'LinkedIn', href: 'https://www.linkedin.com/in/kalijavedubhanu', icon: 'linkedin', mail: false },
-  { name: 'GitHub', href: 'https://github.com/bhanu08502', icon: 'github', mail: false },
-  { name: 'Email', href: 'mailto:bhanu08502@gmail.com', icon: 'mail', mail: true },
+  { name: 'LinkedIn', href: site.linkedin, icon: 'linkedin', mail: false },
+  { name: 'GitHub', href: site.github, icon: 'github', mail: false },
+  { name: 'Email', href: `mailto:${site.email}`, icon: 'mail', mail: true },
 ];
 
 const workHistory = [
@@ -108,128 +120,134 @@ const workHistory = [
 ];
 ---
 
-<Layout title="About | The Ops Desk" description="Cloud & DevOps Architect focused on cloud architecture, DevOps, and Kubernetes.">
-  <div class="max-w-5xl mx-auto px-6 pt-14 pb-20 fade-up">
-    <!-- Hero -->
-    <div class="grid gap-10 lg:grid-cols-2 lg:items-start">
-      <div class="min-w-0">
-        <p class="text-2xl font-semibold text-muted">Hi, I'm</p>
-        <h1 class="font-sans text-6xl sm:text-7xl font-black tracking-[-0.04em] leading-[0.9]" style="background:linear-gradient(95deg, var(--color-tools), var(--color-about)); -webkit-background-clip:text; background-clip:text; color:transparent">
-          Bhanu
+<Layout title="About" description="Bhanu: Cloud Architect at Siemens with 12+ years designing scalable, secure multi-cloud platforms across AWS, Azure, GCP, and OCI.">
+  <!-- Hero -->
+  <section class="relative overflow-hidden border-b border-line">
+    <div class="blueprint pointer-events-none absolute inset-0" aria-hidden="true"></div>
+    <div class="container-page relative grid gap-12 pt-16 pb-16 sm:pt-20 lg:grid-cols-[1.4fr_1fr] lg:items-start fade-up">
+      <div>
+        <p class="eyebrow">About me</p>
+        <h1 class="mt-4 text-5xl sm:text-6xl font-extrabold tracking-[-0.04em] leading-[1.02]">
+          Bhanu<span class="text-accent">.</span>
         </h1>
-        <p class="mt-4 text-base sm:text-lg font-semibold text-muted leading-relaxed">
-          {roleLine.join(' | ')}
-        </p>
-
-        <p class="mt-5 text-muted leading-relaxed max-w-md">
-          I design, automate, and optimize cloud-native infrastructure that powers scalable, secure,
-          high-performing applications &mdash; multi-cloud Kubernetes, secure pipelines, and the
-          automation that kills the toil.
-        </p>
-
-        <!-- connect -->
-        <div class="mt-6 flex flex-wrap items-center gap-3">
-          <a href="mailto:bhanu08502@gmail.com" class="btn-lift inline-flex items-center gap-2 rounded-full bg-ink text-bg font-bold text-sm px-6 py-3">
-            Email Me <span aria-hidden="true">&rarr;</span>
+        <p class="mt-3 text-xl font-semibold text-muted">{site.role} &middot; {site.company}</p>
+        <div class="mt-8 space-y-5 text-lg text-muted leading-relaxed max-w-2xl">
+          {about.map((p) => <p>{p}</p>)}
+        </div>
+        <div class="mt-8 flex flex-wrap items-center gap-3">
+          <a href={`mailto:${site.email}`} class="btn btn-primary">
+            <Icon name="mail" class="h-4 w-4" /> Email me
           </a>
-          <div class="flex items-center gap-2">
-            {contacts.map((c) => (
-              <a
-                href={c.href}
-                target={c.mail ? undefined : '_blank'}
-                rel={c.mail ? undefined : 'noopener noreferrer'}
-                aria-label={c.name}
-                class="flex h-10 w-10 items-center justify-center rounded-full border-2 border-line text-muted hover:text-ink hover:border-ink/40 transition-colors"
-              >
-                <Icon name={c.icon} class="h-4 w-4" />
-              </a>
-            ))}
-          </div>
+          {contacts.filter((c) => !c.mail).map((c) => (
+            <a href={c.href} target="_blank" rel="noopener noreferrer" class="btn btn-ghost">
+              <Icon name={c.icon} class="h-4 w-4" /> {c.name}
+            </a>
+          ))}
         </div>
       </div>
 
-      <!-- terminal -->
-      <div class="glow-panel themed min-w-0 rounded-2xl border-2 border-line bg-surface overflow-hidden" style="--glow:var(--color-about)">
-        <div class="flex items-center gap-3 border-b-2 border-line px-4 py-2.5">
-          <span class="flex gap-1.5">
-            <span class="h-3 w-3 rounded-full" style="background:var(--color-accent)"></span>
-            <span class="h-3 w-3 rounded-full" style="background:var(--color-topics)"></span>
-            <span class="h-3 w-3 rounded-full" style="background:var(--color-about)"></span>
+      <aside class="card p-6 lg:mt-10">
+        <div class="flex items-center gap-4">
+          <span class="flex h-14 w-14 items-center justify-center rounded-xl text-2xl font-extrabold text-accent-ink bg-accent">B</span>
+          <div>
+            <p class="font-bold">Bhanu</p>
+            <p class="text-sm text-muted">Bangalore, India</p>
+          </div>
+        </div>
+        <dl class="mt-6 divide-y divide-line border-t border-line">
+          {stats.map((s) => (
+            <div class="flex items-baseline justify-between gap-4 py-3.5">
+              <dt class="text-sm text-muted">{s.label}</dt>
+              <dd class="text-xl font-extrabold">{s.value}</dd>
+            </div>
+          ))}
+          <div class="flex items-baseline justify-between gap-4 py-3.5">
+            <dt class="text-sm text-muted">Currently</dt>
+            <dd class="text-sm font-semibold inline-flex items-center gap-2">
+              <span class="pulse-dot h-2 w-2 rounded-full bg-accent"></span>{site.role}, {site.company}
+            </dd>
+          </div>
+        </dl>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Focus -->
+  <section class="container-page pt-20">
+    <p class="eyebrow">Focus areas</p>
+    <h2 class="mt-4 text-3xl font-extrabold tracking-[-0.03em]">Where I spend my time</h2>
+    <ul class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {expertise.map((e) => (
+        <li class="card card-hover p-6">
+          <span class="flex h-10 w-10 items-center justify-center rounded-lg text-accent" style="background:color-mix(in srgb, var(--color-accent) 12%, transparent)">
+            <Icon name={e.icon} class="h-5 w-5" />
           </span>
-          <span class="font-mono text-xs text-muted">zsh</span>
-        </div>
-        <div class="relative z-10 font-mono text-[13px] leading-relaxed p-5 overflow-x-auto">
-          <p><span style="color:var(--color-topics)">bhanu</span><span class="text-faint">@</span><span style="color:var(--color-about)">cloud</span><span class="text-faint">:</span><span style="color:var(--color-tools)">~</span><span class="text-faint">$</span> whoami</p>
-          <p class="text-ink mt-1">Cloud Architect</p>
-
-          <p class="mt-3"><span style="color:var(--color-topics)">bhanu</span><span class="text-faint">@</span><span style="color:var(--color-about)">cloud</span><span class="text-faint">:</span><span style="color:var(--color-tools)">~</span><span class="text-faint">$</span> cat clouds.txt</p>
-          <p class="text-ink mt-1">AWS &middot; Azure &middot; GCP &middot; OCI</p>
-
-          <p class="mt-3"><span style="color:var(--color-topics)">bhanu</span><span class="text-faint">@</span><span style="color:var(--color-about)">cloud</span><span class="text-faint">:</span><span style="color:var(--color-tools)">~</span><span class="text-faint">$</span> cat focus.txt</p>
-          <p class="text-ink mt-1">DevOps &middot; DevSecOps &middot; IaC &middot; GitOps</p>
-          <p class="text-ink">Observability &middot; AI</p>
-
-          <p class="mt-3"><span style="color:var(--color-topics)">bhanu</span><span class="text-faint">@</span><span style="color:var(--color-about)">cloud</span><span class="text-faint">:</span><span style="color:var(--color-tools)">~</span><span class="text-faint">$</span> echo $MISSION</p>
-          <p class="text-ink mt-1">
-            "Automate everything"<span class="cursor-blink ml-0.5 inline-block h-[1em] w-[7px] align-[-3px]" style="background:var(--color-ink)"></span>
-          </p>
-        </div>
-      </div>
-    </div>
-
-    <!-- Skills -->
-    <p class="flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.2em] uppercase text-faint mt-14 mb-4">
-      <span class="text-muted">//</span> skills
-    </p>
-    <div class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-7 gap-4">
-      {skills.map((skill) => (
-        <span title={skill} class="flex flex-col items-center gap-1.5">
-          <TechLogo name={skillLogos[skill]} class="h-14 w-14" />
-          <span class="text-[10px] text-muted text-center leading-tight">{skill}</span>
-        </span>
+          <h3 class="mt-5 font-bold">{e.title}</h3>
+          <p class="mt-2 text-sm text-muted leading-relaxed">{e.desc}</p>
+        </li>
       ))}
-    </div>
+    </ul>
+  </section>
 
-    <!-- Focus Areas -->
-    <p class="flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.2em] uppercase text-faint mt-12 mb-4">
-      <Icon name="target" class="h-4 w-4" style="color:var(--color-about)" /> Focus Areas
-    </p>
-    <div class="flex flex-wrap gap-2">
-      {focusAreas.map((f) => (
-        <span class="font-mono text-[11px] font-medium text-muted border border-line rounded-md px-2.5 py-1 hover:border-[var(--color-about)] hover:text-ink transition-colors">{f}</span>
-      ))}
-    </div>
-
-    <!-- Work History (full width) -->
-    <p class="flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.2em] uppercase text-faint mt-14 mb-6">
-      <Icon name="briefcase" class="h-4 w-4" style="color:var(--color-about)" /> Work History
-    </p>
-    <ol class="relative border-l-2 border-line ml-3 space-y-10">
-      {workHistory.map((role) => (
-        <li class="relative pl-8">
-          <span
-            class="absolute -left-[9px] top-1 h-4 w-4 rounded-full border-2"
-            style={`background:var(--color-bg); border-color:${role.current ? 'var(--color-about)' : 'var(--color-line)'}`}
-          ></span>
-          <div class="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h3 class="font-extrabold text-lg text-ink">{role.title}</h3>
-              <p class="font-mono text-[11px] text-faint mt-1">{role.org} · {role.location}</p>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              {role.current && (
-                <span class="font-mono text-[10px] font-semibold uppercase tracking-wide rounded-full px-2 py-0.5" style="color:var(--color-about); background:color-mix(in srgb, var(--color-about) 14%, transparent)">Current</span>
-              )}
-              <p class="font-mono text-[11px] text-muted">{role.period}</p>
-            </div>
-          </div>
-          <ul class="mt-3 space-y-2 list-disc pl-5 text-sm text-muted leading-relaxed">
-            {role.points.map((point) => (
-              <li>{point}</li>
+  <!-- Skills -->
+  <section class="container-page pt-20">
+    <p class="eyebrow">Toolbox</p>
+    <h2 class="mt-4 text-3xl font-extrabold tracking-[-0.03em]">Skills &amp; technologies</h2>
+    <div class="mt-10 grid gap-4 md:grid-cols-2">
+      {skillGroups.map((g) => (
+        <div class="card p-6">
+          <p class="text-xs font-semibold uppercase tracking-[0.15em] text-faint">{g.label}</p>
+          <ul class="mt-5 flex flex-wrap gap-2.5">
+            {g.items.map((s) => (
+              <li class="flex items-center gap-2 rounded-lg border border-line bg-bg/50 py-1.5 pl-1.5 pr-3 text-sm font-medium">
+                <TechLogo name={s.logo} class="h-7 w-7" />
+                {s.name}
+              </li>
             ))}
           </ul>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- Experience -->
+  <section class="container-page pt-20">
+    <p class="eyebrow">Experience</p>
+    <h2 class="mt-4 text-3xl font-extrabold tracking-[-0.03em]">12+ years, from SharePoint to multi-cloud</h2>
+    <ol class="mt-12 relative">
+      {workHistory.map((role) => (
+        <li class="relative grid gap-4 pb-12 last:pb-0 md:grid-cols-[200px_1fr] md:gap-10">
+          <div class="md:text-right md:pt-0.5">
+            <p class="font-mono text-xs text-muted">{role.period}</p>
+            {role.current && (
+              <span class="mt-2 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-accent" style="background:color-mix(in srgb, var(--color-accent) 14%, transparent)">Current</span>
+            )}
+          </div>
+          <div class="relative border-l border-line pl-8 md:-ml-5">
+            <span
+              class={`absolute -left-[7px] top-1.5 h-3.5 w-3.5 rounded-full border-2 ${role.current ? 'border-accent bg-accent pulse-dot' : 'border-line bg-bg'}`}
+            ></span>
+            <h3 class="text-lg font-bold">{role.title}</h3>
+            <p class="mt-1 text-sm text-muted">{role.org} &middot; {role.location}</p>
+            <ul class="mt-4 space-y-2 text-sm text-muted leading-relaxed">
+              {role.points.map((point) => (
+                <li class="flex gap-3"><span class="mt-2 h-1 w-1 shrink-0 rounded-full bg-faint"></span>{point}</li>
+              ))}
+            </ul>
+          </div>
         </li>
       ))}
     </ol>
-  </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="container-page pt-20">
+    <div class="card flex flex-col items-start gap-6 p-8 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h2 class="text-2xl font-extrabold tracking-tight">Want to work together or just talk shop?</h2>
+        <p class="mt-2 text-muted">I'm always up for a conversation about cloud, Kubernetes, and DevOps.</p>
+      </div>
+      <a href={`mailto:${site.email}`} class="btn btn-primary shrink-0">Get in touch <span aria-hidden="true">&rarr;</span></a>
+    </div>
+  </section>
 </Layout>
