@@ -1,0 +1,156 @@
+---
+import type { ServiceGroup, InstallStep, CloudId } from '../data/materials';
+import ServiceIcon from './ServiceIcon.astro';
+import { serviceIcons } from '../data/cloud/icons';
+
+interface Props {
+  groups: ServiceGroup[];
+  install: InstallStep[];
+  cloudName: string;
+  cloud: CloudId;
+}
+const { groups, install, cloudName, cloud } = Astro.props;
+const icons = serviceIcons[cloud] ?? {};
+
+const cloudLabels: Record<CloudId, string> = { aws: 'AWS', azure: 'Azure', gcp: 'Google Cloud' };
+const total = groups.reduce((n, g) => n + g.items.length, 0);
+const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+---
+
+<div class="container-page pt-10" data-catalog>
+  <!-- search -->
+  <div class="sticky top-16 z-30 -mx-6 px-6 py-4 bg-bg/90 backdrop-blur-md border-b border-line">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <label class="relative flex-1">
+        <span class="sr-only">Search {cloudName} services</span>
+        <svg class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" stroke-linecap="round" />
+        </svg>
+        <input
+          type="search"
+          data-search-input
+          placeholder={`Search ${total} ${cloudName} services: try “queue”, “kubernetes”, or “backup”`}
+          autocomplete="off"
+          class="w-full rounded-xl border border-line bg-surface py-3 pl-11 pr-14 text-sm text-ink placeholder:text-faint outline-none transition-colors focus:border-accent"
+        />
+        <kbd class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-line px-1.5 py-0.5 font-mono text-[11px] text-faint">/</kbd>
+      </label>
+      <p class="shrink-0 text-sm text-muted" aria-live="polite"><span data-search-count>{total}</span> services</p>
+    </div>
+  </div>
+
+  <!-- groups -->
+  <div class="mt-8 space-y-12">
+    {groups.map((group) => (
+      <section data-group id={slugify(group.label)} class="scroll-mt-40">
+        <h2 class="flex items-center gap-3 text-xl font-extrabold tracking-tight">
+          <ServiceIcon category={group.label} size="sm" />
+          {group.label}
+          <span class="text-sm font-semibold text-faint" data-group-count>{group.items.length}</span>
+        </h2>
+        <ul class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {group.items.map((s) => {
+            const eqs = Object.entries(s.eq ?? {}) as [CloudId, string][];
+            const haystack = [s.name, s.desc, s.use, group.label, ...eqs.map(([, v]) => v)].join(' ').toLowerCase();
+            return (
+              <li data-svc data-search={haystack} class="card card-hover flex flex-col p-5">
+                <div class="flex items-center gap-3">
+                  {icons[s.name] ? (
+                    <img src={icons[s.name]} alt="" width="40" height="40" loading="lazy" decoding="async" class="h-10 w-10 shrink-0 object-contain" />
+                  ) : (
+                    <ServiceIcon category={group.label} />
+                  )}
+                  <h3 class="font-bold leading-snug text-ink">{s.name}</h3>
+                </div>
+                <p class="mt-2 text-sm text-muted leading-relaxed">{s.desc}</p>
+                {s.use && (
+                  <p class="mt-3 text-sm leading-relaxed">
+                    <span class="font-semibold text-accent">Use it for: </span>
+                    <span class="text-muted">{s.use}</span>
+                  </p>
+                )}
+                {eqs.length > 0 && (
+                  <div class="mt-auto pt-4">
+                    <dl class="grid gap-1.5 border-t border-line pt-3 text-xs" aria-label="Equivalent services">
+                      {eqs.map(([cloud, name]) => (
+                        <div class="flex gap-2">
+                          <dt class="w-24 shrink-0 font-semibold text-faint">{cloudLabels[cloud]}</dt>
+                          <dd class="text-muted">{name}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    ))}
+
+    <div data-empty hidden class="card p-10 text-center">
+      <p class="font-semibold">No services match your search.</p>
+      <p class="mt-1 text-sm text-muted">Try a broader word, like “storage”, “database”, or “security”.</p>
+    </div>
+  </div>
+
+  <!-- install -->
+  <section class="mt-16">
+    <h2 class="text-2xl font-extrabold tracking-tight">Install the {cloudName} CLI</h2>
+    <dl class="card mt-6 divide-y divide-line">
+      {install.map((step) => (
+        <div class="p-5">
+          <dt class="text-xs font-semibold uppercase tracking-[0.12em] text-faint">{step.platform}</dt>
+          <dd class="code-block mt-2.5">{step.command}</dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-catalog]');
+  const input = root?.querySelector<HTMLInputElement>('[data-search-input]');
+  const countEl = root?.querySelector<HTMLElement>('[data-search-count]');
+  const empty = root?.querySelector<HTMLElement>('[data-empty]');
+  const groups = Array.from(root?.querySelectorAll<HTMLElement>('[data-group]') ?? []);
+
+  function filter() {
+    const terms = (input?.value ?? '').toLowerCase().trim().split(/\s+/).filter(Boolean);
+    let total = 0;
+    for (const group of groups) {
+      let shown = 0;
+      group.querySelectorAll<HTMLElement>('[data-svc]').forEach((card) => {
+        const match = terms.every((t) => card.dataset.search!.includes(t));
+        card.hidden = !match;
+        if (match) shown++;
+      });
+      group.hidden = shown === 0;
+      const gc = group.querySelector<HTMLElement>('[data-group-count]');
+      if (gc) gc.textContent = String(shown);
+      total += shown;
+    }
+    if (countEl) countEl.textContent = String(total);
+    if (empty) empty.hidden = total !== 0;
+  }
+
+  input?.addEventListener('input', filter);
+
+  // Deep link: ?q=<text> pre-fills the search.
+  const initialQuery = new URLSearchParams(location.search).get('q');
+  if (input && initialQuery) {
+    input.value = initialQuery;
+    filter();
+  }
+  document.addEventListener('keydown', (e) => {
+    const t = e.target as HTMLElement;
+    if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes(t.tagName)) {
+      e.preventDefault();
+      input?.focus();
+    }
+    if (e.key === 'Escape' && t === input) {
+      input.value = '';
+      filter();
+    }
+  });
+</script>

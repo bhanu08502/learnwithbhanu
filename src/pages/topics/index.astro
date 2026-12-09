@@ -4,15 +4,16 @@ import PageHeader from '../../components/PageHeader.astro';
 import TabBar from '../../components/TabBar.astro';
 import TopicDiagram from '../../components/TopicDiagram.astro';
 import { topicCategories } from '../../data/topics';
+import { cardId } from '../../utils/slug';
 
 const tabs = topicCategories.map((c) => ({ value: c.slug, label: c.label, count: c.items.length }));
 ---
 
-<Layout title="Topics" description="Quick reference on protocols, authentication models, and HTTP methods.">
+<Layout title="Topics" description="Protocols, authentication, HTTP methods, and certificates explained in plain language with everyday comparisons and real examples.">
   <PageHeader
     eyebrow="Topics"
-    title="Concepts & fundamentals"
-    description="The protocols, authentication models, and HTTP methods that come up in almost every system design conversation, each with a diagram and a short explanation."
+    title="Tech concepts, made simple"
+    description="The building blocks behind every app and cloud system (protocols, logins, HTTP methods, and certificates), explained in plain language with everyday comparisons and real examples."
   />
 
   <div class="container-page pt-10">
@@ -20,23 +21,37 @@ const tabs = topicCategories.map((c) => ({ value: c.slug, label: c.label, count:
 
     {topicCategories.map((cat, i) => (
       <section class="tab-panel mt-8" data-panel={cat.slug} hidden={i !== 0} role="tabpanel" aria-label={cat.label}>
-        <div class="card p-6 overflow-x-auto">
+        <div class="max-w-3xl">
+          <h2 class="text-2xl font-extrabold tracking-tight">{cat.label}</h2>
+          <p class="mt-3 text-muted leading-relaxed">{cat.intro}</p>
+        </div>
+        <div class="card mt-8 p-6 overflow-x-auto">
           <TopicDiagram slug={cat.slug} />
         </div>
-        <div class="mt-10 flex items-baseline justify-between gap-4">
-          <h2 class="text-2xl font-extrabold tracking-tight">{cat.label}</h2>
-          <p class="text-sm text-faint">Expand a card for details</p>
-        </div>
-        <ul class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul class="mt-8 grid gap-4 md:grid-cols-2">
           {cat.items.map((item) => (
-            <li>
-              <details class="group card open:border-accent">
-                <summary class="list-none cursor-pointer p-4 flex items-center justify-between gap-2">
-                  <span class="font-semibold text-sm">{item.name}</span>
-                  <span class="shrink-0 flex h-6 w-6 items-center justify-center rounded-md border border-line text-faint transition-transform group-open:rotate-45 group-open:text-accent">+</span>
-                </summary>
-                <p class="px-4 pb-4 text-sm text-muted leading-relaxed">{item.desc}</p>
-              </details>
+            <li id={cardId(cat.slug, item.name)} class="card card-hover flex flex-col p-6 scroll-mt-24">
+              <h3 class="text-lg font-bold">{item.name}</h3>
+              <p class="mt-2 text-muted leading-relaxed">{item.desc}</p>
+              <p class="mt-5 text-xs font-semibold uppercase tracking-[0.15em] text-faint">How it works</p>
+              <ol class="mt-3 mb-5 space-y-2.5">
+                {item.steps.map((step, n) => (
+                  <li class="flex gap-3 text-sm text-muted leading-relaxed">
+                    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-elevated font-mono text-[11px] font-semibold text-accent">{n + 1}</span>
+                    <span class="pt-0.5">{step}</span>
+                  </li>
+                ))}
+              </ol>
+              <dl class="mt-auto grid gap-3 border-t border-line pt-4 text-sm">
+                <div class="flex gap-3">
+                  <dt class="w-28 shrink-0 font-semibold text-accent">Think of it as</dt>
+                  <dd class="text-muted leading-relaxed">{item.analogy}</dd>
+                </div>
+                <div class="flex gap-3">
+                  <dt class="w-28 shrink-0 font-semibold text-accent">Example</dt>
+                  <dd class="text-muted leading-relaxed">{item.example}</dd>
+                </div>
+              </dl>
             </li>
           ))}
         </ul>
