@@ -48,8 +48,9 @@ const docs = [
                 tool: tool.name,
                 group: group.label,
                 desc: s.desc,
+                use: s.use,
                 cli: s.example,
-                url: `/materials/${tool.slug}`,
+                url: `/materials/${tool.slug}?q=${encodeURIComponent(s.name)}`,
               };
         })
       )
