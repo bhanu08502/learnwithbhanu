@@ -1,0 +1,83 @@
+---
+/**
+ * Category symbol for a cloud service, picked from the service group's label
+ * (e.g. "Compute", "Networking & Content Delivery", "AI & Machine Learning").
+ */
+interface Props {
+  category: string;
+  size?: 'sm' | 'md';
+}
+const { category, size = 'md' } = Astro.props;
+
+const glyphs: Record<string, string> = {
+  cpu: 'M9 3v2M15 3v2M9 19v2M15 19v2M3 9h2M3 15h2M19 9h2M19 15h2M6 5h12a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM9 9h6v6H9z',
+  box: 'M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9v9M4 7.5l8 4.5 8-4.5',
+  drive: 'M3 13h18M5.5 5h13l2.5 8v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5l2.5-8ZM7 16h.01M11 16h.01',
+  database: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Zm0 0v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
+  globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3Z',
+  shield: 'M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3ZM9 12l2 2 4-4',
+  usercheck: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM3 21v-1a6 6 0 0 1 6-6h2M15 18l2 2 4-4',
+  sliders: 'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4',
+  dollar: 'M12 2v20M17 6.5C17 4.8 14.8 3.5 12 3.5S7 4.8 7 6.8s2 3 5 3.4 5 1.5 5 3.6-2.2 3.2-5 3.2-5-1.3-5-3.2',
+  share: 'M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',
+  chart: 'M3 21h18M7 17v-6M12 17V5M17 17v-9',
+  sparkle: 'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3ZM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z',
+  code: 'M8 8l-4 4 4 4M16 8l4 4-4 4M14 4l-4 16',
+  phone: 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM11 18h2',
+  message: 'M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z',
+  monitor: 'M4 4h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM8 20h8M12 16v4',
+  radio: 'M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2ZM8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8',
+  migrate: 'M4 8h14l-3-3M20 16H6l3 3',
+  film: 'M4 4h16v16H4zM8 4v16M16 4v16M4 9h4M4 15h4M16 9h4M16 15h4',
+  server: 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01',
+  star: 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z',
+  cloud: 'M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1.5A3.5 3.5 0 0 1 18 18H7Z',
+};
+
+// First matching keyword wins, so more specific words come first.
+const rules: [RegExp, string, string][] = [
+  [/\bAI\b|Machine Learning/i, 'sparkle', '#a78bfa'],
+  [/Container/i, 'box', '#38bdf8'],
+  [/Compute/i, 'cpu', '#fb923c'],
+  [/Storage/i, 'drive', '#fbbf24'],
+  [/Database/i, 'database', '#60a5fa'],
+  [/Network/i, 'globe', '#22d3ee'],
+  [/Identity/i, 'usercheck', '#f472b6'],
+  [/Security/i, 'shield', '#f87171'],
+  [/Cost/i, 'dollar', '#4ade80'],
+  [/Management|Observability|Governance/i, 'sliders', '#94a3b8'],
+  [/Integration|Messaging/i, 'share', '#2dd4bf'],
+  [/Analytics/i, 'chart', '#818cf8'],
+  [/Developer|DevOps/i, 'code', '#a3e635'],
+  [/Mobile|Front-End|Firebase/i, 'phone', '#fb7185'],
+  [/Communication|Business/i, 'message', '#facc15'],
+  [/End User/i, 'monitor', '#c084fc'],
+  [/Internet of Things|IoT/i, 'radio', '#34d399'],
+  [/Migration/i, 'migrate', '#f59e0b'],
+  [/Media/i, 'film', '#e879f9'],
+  [/Hybrid/i, 'server', '#a1a1aa'],
+  [/Specialized/i, 'star', '#fcd34d'],
+];
+
+const [, glyph, color] = rules.find(([re]) => re.test(category)) ?? [null, 'cloud', '#2dd4bf'];
+const box = size === 'sm' ? 'h-8 w-8 rounded-lg' : 'h-10 w-10 rounded-xl';
+const icon = size === 'sm' ? 'h-4 w-4' : 'h-5 w-5';
+---
+
+<span
+  class={`service-icon inline-flex shrink-0 items-center justify-center ${box}`}
+  style={`--c:${color}`}
+  aria-hidden="true"
+>
+  <svg class={icon} fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+    <path d={glyphs[glyph]} stroke-linecap="round" stroke-linejoin="round" />
+  </svg>
+</span>
+
+<style>
+  .service-icon {
+    color: color-mix(in srgb, var(--c) 78%, var(--color-ink));
+    background: color-mix(in srgb, var(--c) 14%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 28%, transparent);
+  }
+</style>

@@ -23,12 +23,25 @@ const { tabs, label } = Astro.props;
   const tabs = document.querySelectorAll<HTMLButtonElement>('.tab-btn');
   const panels = document.querySelectorAll<HTMLElement>('.tab-panel');
 
-  tabs.forEach((tab) => {
-    tab.addEventListener('click', () => {
-      tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
-      panels.forEach((panel) => {
-        panel.hidden = panel.dataset.panel !== tab.dataset.tab;
-      });
+  function select(tab: HTMLButtonElement) {
+    tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+    panels.forEach((panel) => {
+      panel.hidden = panel.dataset.panel !== tab.dataset.tab;
     });
-  });
+  }
+
+  tabs.forEach((tab) => tab.addEventListener('click', () => select(tab)));
+
+  // Deep links: ?tab=<value>#<element-id> opens the tab and scrolls to the element.
+  const wanted = new URLSearchParams(location.search).get('tab');
+  const initial = Array.from(tabs).find((t) => t.dataset.tab === wanted);
+  if (initial) {
+    select(initial);
+    const target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+    if (target) {
+      target.scrollIntoView({ block: 'start' });
+      target.classList.add('!border-accent');
+      setTimeout(() => target.classList.remove('!border-accent'), 2500);
+    }
+  }
 </script>
