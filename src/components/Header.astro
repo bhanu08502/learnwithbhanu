@@ -1,43 +1,38 @@
 ---
 import ThemeToggle from './ThemeToggle.astro';
+import Logo from './Logo.astro';
 
 const navItems = [
-  { href: '/about', label: 'About', color: 'var(--color-about)' },
-  { href: '/blog', label: 'Blog', color: 'var(--color-blog)' },
-  { href: '/topics', label: 'Topics', color: 'var(--color-topics)' },
-  { href: '/materials', label: 'Materials', color: 'var(--color-tools)' },
+  { href: '/about', label: 'About' },
+  { href: '/topics', label: 'Topics' },
+  { href: '/materials', label: 'Materials' },
 ];
 const currentPath = Astro.url.pathname;
+const isActive = (href: string) => currentPath === href || currentPath.startsWith(`${href}/`);
 ---
 
-<header class="sticky top-0 z-50 border-b-2 border-line bg-bg/85 backdrop-blur-md">
-  <nav class="max-w-3xl mx-auto flex items-center justify-between px-6 py-4">
-    <a href="/" class="group flex items-center gap-2 font-mono font-bold tracking-tight text-ink">
-      <span class="flex h-6 w-6 items-center justify-center rounded-md bg-accent/15 text-accent text-sm">&gt;_</span>
-      <span>The Ops Desk</span>
-    </a>
+<header class="sticky top-0 z-50 border-b border-line bg-bg/80 backdrop-blur-md">
+  <nav class="container-page flex h-16 items-center justify-between gap-4" aria-label="Main">
+    <Logo />
 
-    <div class="flex items-center gap-3">
-      <ul class="hidden sm:flex items-center gap-6 text-sm">
-        {navItems.map((item) => {
-          const active = currentPath.startsWith(item.href);
-          return (
-            <li>
-              <a
-                href={item.href}
-                class={`relative font-semibold transition-colors ${active ? '' : 'text-muted hover:text-ink'}`}
-                style={active ? `color:${item.color}` : undefined}
-              >
-                {item.label}
-                {active && (
-                  <span class="absolute -bottom-[17px] left-0 right-0 h-[2px] rounded-full" style={`background:${item.color}`} />
-                )}
-              </a>
-            </li>
-          );
-        })}
+    <div class="flex items-center gap-2">
+      <ul class="hidden md:flex items-center gap-1 text-sm">
+        {navItems.map((item) => (
+          <li>
+            <a
+              href={item.href}
+              aria-current={isActive(item.href) ? 'page' : undefined}
+              class={`rounded-lg px-3 py-2 font-medium transition-colors ${
+                isActive(item.href) ? 'text-ink bg-elevated' : 'text-muted hover:text-ink'
+              }`}
+            >
+              {item.label}
+            </a>
+          </li>
+        ))}
       </ul>
 
+      <a href="/#contact" class="hidden md:inline-flex btn btn-ghost !py-2 !px-3.5 ml-2">Contact</a>
       <ThemeToggle />
 
       <button
@@ -45,7 +40,7 @@ const currentPath = Astro.url.pathname;
         type="button"
         aria-expanded="false"
         aria-controls="mobile-nav"
-        class="sm:hidden relative h-9 w-9 flex items-center justify-center rounded-lg border border-line text-ink hover:border-ink/30 transition-colors"
+        class="md:hidden h-9 w-9 flex items-center justify-center rounded-lg border border-line text-ink"
       >
         <span class="sr-only">Toggle menu</span>
         <svg id="icon-open" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -58,21 +53,17 @@ const currentPath = Astro.url.pathname;
     </div>
   </nav>
 
-  <ul id="mobile-nav" class="hidden sm:hidden flex-col border-t border-line px-6 py-2">
-    {navItems.map((item) => {
-      const active = currentPath.startsWith(item.href);
-      return (
-        <li>
-          <a
-            href={item.href}
-            class={`block py-3 font-semibold transition-colors ${active ? '' : 'text-muted hover:text-ink'}`}
-            style={active ? `color:${item.color}` : undefined}
-          >
-            {item.label}
-          </a>
-        </li>
-      );
-    })}
+  <ul id="mobile-nav" class="hidden md:hidden flex-col border-t border-line container-page py-2">
+    {[...navItems, { href: '/#contact', label: 'Contact' }].map((item) => (
+      <li>
+        <a
+          href={item.href}
+          class={`block py-3 font-medium ${isActive(item.href) ? 'text-accent' : 'text-muted hover:text-ink'}`}
+        >
+          {item.label}
+        </a>
+      </li>
+    ))}
   </ul>
 </header>
 
@@ -89,4 +80,10 @@ const currentPath = Astro.url.pathname;
     iconClose?.classList.toggle('hidden');
     toggle.setAttribute('aria-expanded', String(!!isOpen));
   });
+
+  menu?.querySelectorAll('a').forEach((a) =>
+    a.addEventListener('click', () => {
+      if (menu.classList.contains('flex')) toggle?.click();
+    })
+  );
 </script>
