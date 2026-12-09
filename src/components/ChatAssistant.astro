@@ -1,0 +1,471 @@
+---
+/**
+ * Small on-site assistant. Runs fully in the browser: it answers from the
+ * site's own Topics and Materials (loaded from /assistant-index.json on first
+ * open). No AI, no API keys, no server.
+ */
+const suggestions = ['What is RPO?', 'Azure equivalent of S3', 'How does OAuth 2.0 work?', 'Explain autoscaling'];
+---
+
+<div class="assistant">
+  <button
+    type="button"
+    data-chat-open
+    aria-expanded="false"
+    aria-controls="chat-panel"
+    class="fixed bottom-5 right-5 z-[55] inline-flex items-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-accent-ink shadow-lg shadow-black/30 transition-transform hover:-translate-y-0.5"
+  >
+    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12Z" stroke-linejoin="round" />
+    </svg>
+    Ask
+  </button>
+
+  <section
+    id="chat-panel"
+    data-chat-panel
+    role="dialog"
+    aria-label="Site assistant"
+    hidden
+    class="fixed inset-x-3 bottom-3 top-20 z-[56] flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl shadow-black/40 sm:inset-auto sm:bottom-5 sm:right-5 sm:h-[600px] sm:max-h-[calc(100vh-6rem)] sm:w-[400px]"
+  >
+    <header class="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
+      <div>
+        <p class="font-bold">Ask learnwithbhanu</p>
+        <p class="mt-0.5 text-xs text-muted">Answers from this site's Topics &amp; Materials</p>
+      </div>
+      <button type="button" data-chat-close class="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-muted hover:text-ink" aria-label="Close assistant">
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6l12 12" stroke-linecap="round" /></svg>
+      </button>
+    </header>
+
+    <div data-chat-log class="flex-1 space-y-4 overflow-y-auto px-5 py-5" aria-live="polite">
+      <div class="chat-bot">
+        <p>Hi! I can explain cloud and DevOps concepts, look up AWS, Azure, and Google Cloud services, and find equivalents between clouds.</p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          {suggestions.map((s) => <button type="button" class="chat-chip" data-ask={s}>{s}</button>)}
+        </div>
+      </div>
+    </div>
+
+    <form data-chat-form class="flex gap-2 border-t border-line p-3">
+      <label for="chat-input" class="sr-only">Your question</label>
+      <input
+        id="chat-input"
+        data-chat-input
+        type="text"
+        autocomplete="off"
+        maxlength="200"
+        placeholder="Ask about a service or concept…"
+        class="min-w-0 flex-1 rounded-xl border border-line bg-bg px-4 py-2.5 text-sm text-ink placeholder:text-faint outline-none focus:border-accent"
+      />
+      <button type="submit" class="btn btn-primary !px-4 !py-2.5" aria-label="Send">
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </button>
+    </form>
+  </section>
+</div>
+
+<style is:global>
+  .assistant .chat-bot {
+    max-width: 92%;
+    border: 1px solid var(--color-line);
+    background: var(--color-bg);
+    border-radius: 1rem 1rem 1rem 0.25rem;
+    padding: 0.75rem 0.9rem;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--color-muted);
+  }
+  .assistant .chat-user {
+    margin-left: auto;
+    width: fit-content;
+    max-width: 85%;
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+    border-radius: 1rem 1rem 0.25rem 1rem;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  .assistant .chat-chip {
+    border: 1px solid var(--color-line);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    border-radius: 999px;
+    padding: 0.3rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-align: left;
+  }
+  .assistant .chat-chip:hover {
+    border-color: var(--color-accent);
+  }
+  .assistant .chat-title {
+    font-weight: 700;
+    color: var(--color-ink);
+  }
+  .assistant .chat-label {
+    margin-top: 0.75rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-faint);
+  }
+  .assistant .chat-link {
+    display: inline-block;
+    margin-top: 0.75rem;
+    font-weight: 600;
+    color: var(--color-accent);
+  }
+  .assistant .chat-link:hover {
+    text-decoration: underline;
+  }
+  .assistant .chat-bot pre {
+    margin-top: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--color-ink);
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.65rem;
+    overflow-x: auto;
+    white-space: pre;
+  }
+</style>
+
+<script>
+  type Eq = Partial<Record<'aws' | 'azure' | 'gcp', string>>;
+  interface Doc {
+    type: 'topic' | 'cloud' | 'tool';
+    name: string;
+    group: string;
+    desc: string;
+    url: string;
+    steps?: string[];
+    analogy?: string;
+    example?: string;
+    cloud?: 'aws' | 'azure' | 'gcp';
+    cloudName?: string;
+    use?: string;
+    cli?: string;
+    eq?: Eq;
+    tool?: string;
+  }
+  interface Profile {
+    author: string;
+    role: string;
+    company: string;
+    email: string;
+    github: string;
+    linkedin: string;
+    about: string[];
+  }
+  interface Indexed extends Doc {
+    nameTokens: Set<string>;
+    bodyTokens: Set<string>;
+    names: string[];
+  }
+
+  const CLOUD_WORDS: Record<string, 'aws' | 'azure' | 'gcp'> = {
+    aws: 'aws', amazon: 'aws', azure: 'azure', microsoft: 'azure', gcp: 'gcp', google: 'gcp',
+  };
+  const CLOUD_LABEL = { aws: 'AWS', azure: 'Azure', gcp: 'Google Cloud' } as const;
+  const SYNONYMS: Record<string, string> = {
+    k8s: 'kubernetes', db: 'database', dbs: 'database', vm: 'virtual', vms: 'virtual', mq: 'queue',
+    serverless: 'serverless', cdn: 'cdn', iac: 'terraform', secrets: 'secret', certs: 'certificate', cert: 'certificate',
+  };
+  const STOP = new Set(
+    ('a an the is are was be what whats which who how does do did can could should would i me my you your we our it its ' +
+      'of in on for to with and or vs versus about tell explain describe define definition meaning mean means work works working ' +
+      'use used using please give show find get need want know there this that these those service services thing ' +
+      'equivalent alternative alternatives counterpart version same as like similar compare comparison between').split(' ')
+  );
+
+  const stem = (w: string) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
+  const words = (text: string) =>
+    text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(Boolean).map((w) => stem(SYNONYMS[w] ?? w));
+  const norm = (text: string) => words(text).join(' ');
+
+  const panel = document.querySelector<HTMLElement>('[data-chat-panel]')!;
+  const openBtn = document.querySelector<HTMLButtonElement>('[data-chat-open]')!;
+  const closeBtn = document.querySelector<HTMLButtonElement>('[data-chat-close]')!;
+  const log = document.querySelector<HTMLElement>('[data-chat-log]')!;
+  const form = document.querySelector<HTMLFormElement>('[data-chat-form]')!;
+  const input = document.querySelector<HTMLInputElement>('[data-chat-input]')!;
+
+  let index: Indexed[] | null = null;
+  let profile: Profile | null = null;
+  let loading: Promise<void> | null = null;
+
+  function load() {
+    loading ??= fetch('/assistant-index.json')
+      .then((r) => r.json())
+      .then((data: { profile: Profile; docs: Doc[] }) => {
+        profile = data.profile;
+        index = data.docs.map((d) => {
+          const primary = d.name.replace(/\s*\(.*\)\s*/, '').trim();
+          const inParens = d.name.match(/\(([^)]+)\)/)?.[1] ?? '';
+          const names = [norm(d.name), norm(primary), inParens ? norm(inParens) : ''].filter(Boolean);
+          return {
+            ...d,
+            names,
+            nameTokens: new Set(words(d.name)),
+            bodyTokens: new Set(words([d.desc, d.use, d.group, d.tool, d.cloudName, ...Object.values(d.eq ?? {})].join(' '))),
+          };
+        });
+      });
+    return loading;
+  }
+
+  // ---------- rendering ----------
+  function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  function scrollDown() {
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function userBubble(text: string) {
+    log.append(el('p', 'chat-user', text));
+    scrollDown();
+  }
+
+  function botBubble(build: (box: HTMLElement) => void) {
+    const box = el('div', 'chat-bot');
+    build(box);
+    log.append(box);
+    scrollDown();
+  }
+
+  function chips(box: HTMLElement, items: string[]) {
+    if (!items.length) return;
+    const row = el('div', 'mt-3 flex flex-wrap gap-2');
+    for (const q of items) {
+      const b = el('button', 'chat-chip', q);
+      b.type = 'button';
+      b.dataset.ask = q;
+      row.append(b);
+    }
+    box.append(row);
+  }
+
+  function link(box: HTMLElement, href: string, text: string) {
+    const a = el('a', 'chat-link', text) as HTMLAnchorElement;
+    a.href = href;
+    box.append(a);
+  }
+
+  function renderDoc(box: HTMLElement, d: Indexed) {
+    const where = d.type === 'cloud' ? `${d.cloudName} · ${d.group}` : d.type === 'tool' ? `${d.tool} · ${d.group}` : `Topic · ${d.group}`;
+    box.append(el('p', 'chat-title', d.name), el('p', 'text-xs text-faint', where), el('p', 'mt-2', d.desc));
+
+    if (d.use) {
+      const p = el('p', 'mt-2');
+      p.append(el('span', 'font-semibold text-accent', 'Use it for: '), document.createTextNode(d.use));
+      box.append(p);
+    }
+    if (d.steps?.length) {
+      box.append(el('p', 'chat-label', 'How it works'));
+      const ol = el('ol', 'mt-1.5 list-decimal space-y-1 pl-5');
+      d.steps.forEach((s) => ol.append(el('li', '', s)));
+      box.append(ol);
+    }
+    if (d.analogy) {
+      const p = el('p', 'mt-2');
+      p.append(el('span', 'font-semibold text-accent', 'Think of it as: '), document.createTextNode(d.analogy));
+      box.append(p);
+    }
+    if (d.example) {
+      const p = el('p', 'mt-1');
+      p.append(el('span', 'font-semibold text-accent', 'Example: '), document.createTextNode(d.example));
+      box.append(p);
+    }
+    if (d.cli) box.append(el('pre', '', d.cli));
+    const eqs = Object.entries(d.eq ?? {}) as [keyof typeof CLOUD_LABEL, string][];
+    if (eqs.length) {
+      box.append(el('p', 'chat-label', 'On other clouds'));
+      for (const [c, n] of eqs) {
+        const p = el('p', 'text-xs');
+        p.append(el('span', 'font-semibold text-ink', `${CLOUD_LABEL[c]}: `), document.createTextNode(n));
+        box.append(p);
+      }
+    }
+    link(box, d.url, 'Open on the site →');
+  }
+
+  // ---------- understanding ----------
+  function score(d: Indexed, tokens: string[], phrase: string, full: string, cloud?: string) {
+    let s = 0;
+    for (const t of tokens) {
+      if (d.nameTokens.has(t)) s += 6;
+      else if (d.bodyTokens.has(t)) s += 1.5;
+    }
+    if (phrase && d.names.includes(phrase)) s += 30;
+    else if (full && d.names.includes(full)) s += 30;
+    else if (phrase && d.names[0].includes(phrase)) s += 8;
+    if (cloud && d.cloud === cloud) s += 4;
+    if (cloud && d.cloud && d.cloud !== cloud) s -= 3;
+    return s;
+  }
+
+  function search(tokens: string[], phrase: string, full: string, cloud?: string, pool: Indexed[] = index!) {
+    return pool
+      .map((d) => ({ d, s: score(d, tokens, phrase, full, cloud) }))
+      .filter((r) => r.s >= 6)
+      .sort((a, b) => b.s - a.s);
+  }
+
+  function answer(question: string) {
+    const q = question.toLowerCase();
+    const all = words(question);
+    const cloudsMentioned = all.map((w) => CLOUD_WORDS[w]).filter(Boolean);
+    const tokens = all.filter((w) => w.length > 1 && !STOP.has(w) && !CLOUD_WORDS[w]);
+    const phrase = tokens.join(' ');
+    const full = all.filter((w) => !STOP.has(w)).join(' ');
+
+    // Greetings and help
+    if (/^(hi|hello|hey|yo|hola|namaste)\b/.test(q) || /\bhelp\b|what can you do/.test(q)) {
+      return botBubble((b) => {
+        b.append(el('p', '', 'Ask me about any concept from Topics (like RPO, TLS, or autoscaling) or any AWS, Azure, or Google Cloud service. I can also find the equivalent service on another cloud.'));
+        chips(b, ['What is a CSR?', 'GCP equivalent of Lambda', 'Explain warm standby', 'What is Cosmos DB?']);
+      });
+    }
+
+    // About Bhanu / contact
+    if (profile && /\b(contact|email|e-mail|reach|hire|linkedin|github|connect)\b/.test(q)) {
+      return botBubble((b) => {
+        b.append(el('p', '', `You can reach ${profile!.author} here:`));
+        link(b, `mailto:${profile!.email}`, profile!.email);
+        b.append(el('br'));
+        link(b, profile!.linkedin, 'LinkedIn →');
+        b.append(el('br'));
+        link(b, profile!.github, 'GitHub →');
+      });
+    }
+    if (profile && /\b(bhanu|who are you|who is|about (you|him|the author)|experience|background|who made|who built)\b/.test(q)) {
+      return botBubble((b) => {
+        b.append(el('p', 'chat-title', `${profile!.author}, ${profile!.role} at ${profile!.company}`));
+        b.append(el('p', 'mt-2', profile!.about[0]));
+        link(b, '/', 'Read more about Bhanu →');
+      });
+    }
+
+    if (!tokens.length) {
+      return botBubble((b) => {
+        b.append(el('p', '', 'Could you tell me which service or concept you mean?'));
+        chips(b, ['What is TLS?', 'AWS equivalent of Cloud Run']);
+      });
+    }
+
+    // Cross-cloud equivalents: "azure equivalent of s3", "s3 in gcp", "gcp version of lambda"
+    const explicitEq = /(equivalent|alternative|counterpart|version of|same as|similar to)/.test(q);
+    const onCloud = /\b(in|on) (aws|azure|gcp|google|amazon|microsoft)\b/.test(q);
+    const target = cloudsMentioned[cloudsMentioned.length - 1];
+    // "queues on azure": if the target cloud has a matching service by name, just show it.
+    const directHit =
+      !explicitEq && onCloud && target
+        ? search(tokens, phrase, full, undefined, index!.filter((d) => d.cloud === target))[0]?.s >= 12
+        : false;
+    if ((explicitEq || onCloud) && target && !directHit) {
+      const sourceCloud = cloudsMentioned.length > 1 ? cloudsMentioned[0] : undefined;
+      const pool = index!.filter((d) => d.type === 'cloud' && d.cloud !== target && (!sourceCloud || d.cloud === sourceCloud));
+      const [best] = search(tokens, phrase, full, undefined, pool);
+      if (best) {
+        const src = best.d;
+        const eqName = src.eq?.[target];
+        return botBubble((b) => {
+          if (!eqName) {
+            b.append(el('p', '', `${CLOUD_LABEL[target]} doesn't have a direct equivalent of ${src.name} (${src.cloudName}) in my notes.`));
+            link(b, src.url, `Open ${src.name} →`);
+            return;
+          }
+          const p = el('p');
+          p.append(
+            document.createTextNode(`The ${CLOUD_LABEL[target]} equivalent of ${src.name} (${src.cloudName}) is `),
+            el('strong', 'text-ink', eqName),
+            document.createTextNode('.')
+          );
+          b.append(p);
+          // Show the target service's card if we have it
+          const first = eqName.split(' / ')[0];
+          const targetPool = index!.filter((d) => d.type === 'cloud' && d.cloud === target);
+          const [match] = search(words(first), norm(first), norm(first), undefined, targetPool);
+          if (match) {
+            const hr = el('hr', 'my-3 border-line');
+            b.append(hr);
+            renderDoc(b, match.d);
+          }
+        });
+      }
+    }
+
+    // General lookup
+    const results = search(tokens, phrase, full, cloudsMentioned[0]);
+    if (!results.length) {
+      return botBubble((b) => {
+        b.append(el('p', '', "I couldn't find that on this site. Try a service name (like “S3” or “AKS”) or a concept (like “RPO” or “OAuth”)."));
+        chips(b, ['What is a load balancer?', 'Explain headroom', 'What is Pub/Sub?']);
+      });
+    }
+
+    const [top, ...rest] = results;
+    botBubble((b) => {
+      renderDoc(b, top.d);
+      const related = rest
+        .filter((r) => r.d.name !== top.d.name && r.s >= top.s * 0.5)
+        .slice(0, 3)
+        .map((r) => (r.d.type === 'cloud' ? `${r.d.cloudName} ${r.d.name.replace(/\s*\(.*\)\s*/, '')}` : r.d.name));
+      if (related.length) {
+        b.append(el('p', 'chat-label', 'Related'));
+        chips(b, related);
+      }
+    });
+  }
+
+  async function ask(question: string) {
+    const text = question.trim();
+    if (!text) return;
+    userBubble(text);
+    input.value = '';
+    try {
+      await load();
+      answer(text);
+    } catch {
+      botBubble((b) => b.append(el('p', '', 'Sorry, I could not load my notes. Please refresh the page and try again.')));
+    }
+  }
+
+  // ---------- events ----------
+  function setOpen(open: boolean) {
+    panel.hidden = !open;
+    openBtn.hidden = open;
+    openBtn.setAttribute('aria-expanded', String(open));
+    if (open) {
+      load();
+      input.focus();
+    } else {
+      openBtn.focus();
+    }
+  }
+
+  openBtn.addEventListener('click', () => setOpen(true));
+  closeBtn.addEventListener('click', () => setOpen(false));
+  panel.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') setOpen(false);
+  });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    ask(input.value);
+  });
+  log.addEventListener('click', (e) => {
+    const chip = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-ask]');
+    if (chip) ask(chip.dataset.ask!);
+  });
+</script>

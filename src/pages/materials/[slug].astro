@@ -1,6 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import TechLogo from '../../components/TechLogo.astro';
+import CloudCatalog from '../../components/CloudCatalog.astro';
 import { categories } from '../../data/materials';
 import type { ServiceGroup, InstallStep } from '../../data/materials';
 
@@ -22,7 +23,7 @@ const serviceCount = tool.services.reduce((n: number, g: ServiceGroup) => n + g.
 <Layout title={`${tool.name} · Materials`} description={tool.desc}>
   <section class="relative overflow-hidden border-b border-line">
     <div class="blueprint pointer-events-none absolute inset-0" aria-hidden="true"></div>
-    <div class="relative mx-auto max-w-4xl px-6 pt-12 pb-12 sm:pt-16 fade-up">
+    <div class={`relative mx-auto px-6 pt-12 pb-12 sm:pt-16 fade-up ${isCloud ? 'max-w-6xl' : 'max-w-4xl'}`}>
       <a href="/materials" class="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-accent transition-colors">
         <span aria-hidden="true">&larr;</span> All materials
       </a>
@@ -37,6 +38,9 @@ const serviceCount = tool.services.reduce((n: number, g: ServiceGroup) => n + g.
     </div>
   </section>
 
+  {isCloud ? (
+    <CloudCatalog groups={tool.services} install={tool.install} cloudName={tool.name} cloud={tool.slug === 'google-cloud' ? 'gcp' : (tool.slug as 'aws' | 'azure')} />
+  ) : (
   <div class="mx-auto max-w-4xl px-6 pt-12">
     {!isCloud && (
       <div class="grid gap-4 sm:grid-cols-2">
@@ -138,4 +142,5 @@ const serviceCount = tool.services.reduce((n: number, g: ServiceGroup) => n + g.
       </>
     )}
   </div>
+  )}
 </Layout>

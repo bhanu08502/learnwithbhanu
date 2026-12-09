@@ -140,3 +140,186 @@ const { slug } = Astro.props;
     <text x="470" y="90" fill="var(--color-muted)" font-size="11" font-family="monospace" text-anchor="middle">trusts root (pre-installed)</text>
   </svg>
 )}
+
+{slug === 'capacity-planning' && (
+  <svg viewBox="0 0 800 300" class="w-full h-auto" role="img" aria-label="Chart of demand growing over time, with capacity scaled up before demand reaches the 70% target line, leaving headroom">
+    <defs>
+      <marker id="arrow-capacity" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--color-muted)" />
+      </marker>
+    </defs>
+
+    {/* axes */}
+    <line x1="70" y1="260" x2="775" y2="260" stroke="var(--color-line)" stroke-width="2" marker-end="url(#arrow-capacity)" />
+    <line x1="70" y1="260" x2="70" y2="25" stroke="var(--color-line)" stroke-width="2" marker-end="url(#arrow-capacity)" />
+    <text x="770" y="284" fill="var(--color-muted)" font-size="12" font-family="monospace" text-anchor="end">time</text>
+    <text x="40" y="145" fill="var(--color-muted)" font-size="12" font-family="monospace" text-anchor="middle" transform="rotate(-90 40 145)">load</text>
+
+    {/* capacity (steps up) */}
+    <path d="M70,140 H420 V80 H760" fill="none" stroke="var(--color-topics)" stroke-width="3" />
+    <text x="560" y="72" fill="var(--color-topics)" font-size="12" font-weight="700" font-family="monospace">capacity</text>
+
+    {/* target utilization (~70% of capacity) */}
+    <path d="M70,176 H420 V134 H760" fill="none" stroke="var(--color-muted)" stroke-width="1.5" stroke-dasharray="6 5" />
+    <text x="560" y="127" fill="var(--color-muted)" font-size="12" font-family="monospace">target (~70%)</text>
+
+    {/* demand */}
+    <path d="M70,225 C120,205 150,235 200,215 S280,200 320,205 S380,175 400,182 S460,190 500,185 S580,160 620,168 S700,150 760,155" fill="none" stroke="var(--color-ink)" stroke-width="2.5" />
+    <text x="215" y="243" fill="var(--color-ink)" font-size="12" font-weight="700" font-family="monospace">demand</text>
+
+    {/* scale-up moment */}
+    <circle cx="400" cy="182" r="5" fill="var(--color-topics)" />
+    <text x="430" y="106" fill="var(--color-ink)" font-size="12" font-family="monospace">scale up here</text>
+
+    {/* headroom */}
+    <line x1="748" y1="86" x2="748" y2="149" stroke="var(--color-muted)" stroke-width="1.5" marker-start="url(#arrow-capacity)" marker-end="url(#arrow-capacity)" />
+    <text x="738" y="112" fill="var(--color-muted)" font-size="12" font-family="monospace" text-anchor="end">headroom</text>
+  </svg>
+)}
+
+{slug === 'disaster-recovery' && (
+  <svg viewBox="0 0 800 330" class="w-full h-auto" role="img" aria-label="Timeline showing RPO as data lost before a disaster and RTO as downtime after it, and four DR strategies from backup and restore to active/active, with recovery getting faster and cost getting higher">
+    <defs>
+      <marker id="arrow-dr" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--color-muted)" />
+      </marker>
+    </defs>
+
+    {/* timeline */}
+    <line x1="60" y1="60" x2="760" y2="60" stroke="var(--color-line)" stroke-width="2" marker-end="url(#arrow-dr)" />
+    <circle cx="200" cy="60" r="6" fill="var(--color-bg)" stroke="var(--color-ink)" stroke-width="2" />
+    <text x="200" y="38" fill="var(--color-ink)" font-size="12" font-weight="700" font-family="monospace" text-anchor="middle">last backup</text>
+    <circle cx="400" cy="60" r="7" fill="var(--color-topics)" />
+    <text x="400" y="38" fill="var(--color-topics)" font-size="12" font-weight="700" font-family="monospace" text-anchor="middle">disaster</text>
+    <circle cx="620" cy="60" r="6" fill="var(--color-bg)" stroke="var(--color-ink)" stroke-width="2" />
+    <text x="620" y="38" fill="var(--color-ink)" font-size="12" font-weight="700" font-family="monospace" text-anchor="middle">back online</text>
+
+    <line x1="206" y1="90" x2="394" y2="90" stroke="var(--color-muted)" stroke-width="1.5" marker-start="url(#arrow-dr)" marker-end="url(#arrow-dr)" />
+    <text x="300" y="112" fill="var(--color-ink)" font-size="12" font-weight="700" font-family="monospace" text-anchor="middle">RPO</text>
+    <text x="300" y="128" fill="var(--color-muted)" font-size="11" font-family="monospace" text-anchor="middle">data you lose</text>
+    <line x1="406" y1="90" x2="614" y2="90" stroke="var(--color-muted)" stroke-width="1.5" marker-start="url(#arrow-dr)" marker-end="url(#arrow-dr)" />
+    <text x="510" y="112" fill="var(--color-ink)" font-size="12" font-weight="700" font-family="monospace" text-anchor="middle">RTO</text>
+    <text x="510" y="128" fill="var(--color-muted)" font-size="11" font-family="monospace" text-anchor="middle">time you're down</text>
+
+    {/* strategies */}
+    {[
+      { x: 40, name: 'Backup & Restore', rto: 'hours', cost: '$' },
+      { x: 225, name: 'Pilot Light', rto: '10s of minutes', cost: '$$' },
+      { x: 410, name: 'Warm Standby', rto: 'minutes', cost: '$$$' },
+      { x: 595, name: 'Active/Active', rto: 'near zero', cost: '$$$$' },
+    ].map((s, i) => (
+      <g>
+        <rect x={s.x} y="165" width="165" height="96" rx="10" fill="var(--color-bg)" stroke={i === 3 ? 'var(--color-topics)' : 'var(--color-line)'} stroke-width="2" />
+        <text x={s.x + 82.5} y="195" fill="var(--color-ink)" font-size="13" font-weight="700" font-family="monospace" text-anchor="middle">{s.name}</text>
+        <text x={s.x + 82.5} y="222" fill="var(--color-muted)" font-size="11.5" font-family="monospace" text-anchor="middle">RTO: {s.rto}</text>
+        <text x={s.x + 82.5} y="244" fill="var(--color-topics)" font-size="12" font-weight="700" font-family="monospace" text-anchor="middle">{s.cost}</text>
+      </g>
+    ))}
+
+    <line x1="40" y1="292" x2="755" y2="292" stroke="var(--color-topics)" stroke-width="2" marker-end="url(#arrow-dr)" />
+    <text x="400" y="318" fill="var(--color-muted)" font-size="12" font-family="monospace" text-anchor="middle">faster recovery, but higher cost</text>
+  </svg>
+)}
+
+{slug === 'caching' && (
+  <svg viewBox="0 0 800 310" class="w-full h-auto" role="img" aria-label="A request passes through the browser cache, a CDN edge cache, and the app's cache before reaching the database; each cache that has the data answers early">
+    <defs>
+      <marker id="arrow-cache" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--color-topics)" />
+      </marker>
+      <marker id="arrow-cache-muted" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--color-muted)" />
+      </marker>
+    </defs>
+
+    {[
+      { x: 20, title: 'Browser', sub: 'browser cache' },
+      { x: 215, title: 'CDN', sub: 'edge cache' },
+      { x: 410, title: 'App', sub: 'your server' },
+      { x: 620, title: 'Cache', sub: 'Redis / Memcached', hl: true },
+    ].map((b) => (
+      <g>
+        <rect x={b.x} y="40" width="150" height="72" rx="10" fill="var(--color-bg)" stroke={b.hl ? 'var(--color-topics)' : 'var(--color-line)'} stroke-width="2" />
+        <text x={b.x + 75} y="72" fill="var(--color-ink)" font-size="14" font-weight="700" font-family="monospace" text-anchor="middle">{b.title}</text>
+        <text x={b.x + 75} y="94" fill="var(--color-muted)" font-size="11" font-family="monospace" text-anchor="middle">{b.sub}</text>
+      </g>
+    ))}
+
+    {/* request path */}
+    <line x1="172" y1="76" x2="211" y2="76" stroke="var(--color-topics)" stroke-width="2" marker-end="url(#arrow-cache)" />
+    <line x1="367" y1="76" x2="406" y2="76" stroke="var(--color-topics)" stroke-width="2" marker-end="url(#arrow-cache)" />
+    <line x1="562" y1="64" x2="616" y2="64" stroke="var(--color-topics)" stroke-width="2" marker-end="url(#arrow-cache)" />
+    <text x="589" y="54" fill="var(--color-ink)" font-size="11" font-family="monospace" text-anchor="middle">1. check</text>
+    <line x1="616" y1="90" x2="562" y2="90" stroke="var(--color-topics)" stroke-width="2" marker-end="url(#arrow-cache)" />
+    <text x="589" y="128" fill="var(--color-topics)" font-size="11" font-weight="700" font-family="monospace" text-anchor="middle">hit: ~1 ms</text>
+
+    {/* miss path */}
+    <rect x="410" y="200" width="150" height="72" rx="10" fill="var(--color-bg)" stroke="var(--color-line)" stroke-width="2" />
+    <text x="485" y="232" fill="var(--color-ink)" font-size="14" font-weight="700" font-family="monospace" text-anchor="middle">Database</text>
+    <text x="485" y="254" fill="var(--color-muted)" font-size="11" font-family="monospace" text-anchor="middle">source of truth</text>
+    <line x1="485" y1="114" x2="485" y2="196" stroke="var(--color-muted)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-cache-muted)" />
+    <text x="495" y="160" fill="var(--color-muted)" font-size="11" font-family="monospace">2. miss: read DB (~20 ms)</text>
+    <path d="M562,236 C640,236 695,200 695,116" fill="none" stroke="var(--color-muted)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-cache-muted)" />
+    <text x="640" y="262" fill="var(--color-muted)" font-size="11" font-family="monospace">3. save in cache</text>
+
+    <text x="20" y="166" fill="var(--color-muted)" font-size="11" font-family="monospace">each layer that has the data</text>
+    <text x="20" y="182" fill="var(--color-muted)" font-size="11" font-family="monospace">answers early: faster and cheaper</text>
+  </svg>
+)}
+
+{slug === 'messaging' && (
+  <svg viewBox="0 0 800 350" class="w-full h-auto" role="img" aria-label="Top: a producer sends messages to a queue and each message goes to one of two consumers. Bottom: a publisher sends a message to a topic and every subscriber gets a copy.">
+    <defs>
+      <marker id="arrow-msg" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--color-topics)" />
+      </marker>
+    </defs>
+
+    {/* ---------- Queue lane ---------- */}
+    <text x="20" y="22" fill="var(--color-ink)" font-size="13" font-weight="700" font-family="monospace">Queue: each message goes to ONE consumer</text>
+    <rect x="20" y="52" width="130" height="56" rx="10" fill="var(--color-bg)" stroke="var(--color-line)" stroke-width="2" />
+    <text x="85" y="85" fill="var(--color-ink)" font-size="13" font-weight="700" font-family="monospace" text-anchor="middle">Producer</text>
+    <line x1="152" y1="80" x2="216" y2="80" stroke="var(--color-topics)" stroke-width="2" marker-end="url(#arrow-msg)" />
+
+    <rect x="220" y="40" width="220" height="80" rx="10" fill="var(--color-bg)" stroke="var(--color-topics)" stroke-width="2" />
+    <text x="330" y="58" fill="var(--color-muted)" font-size="11" font-family="monospace" text-anchor="middle">queue</text>
+    {[0, 1, 2, 3].map((i) => (
+      <g>
+        <rect x={238 + i * 48} y="68" width="40" height="36" rx="6" fill="var(--color-surface)" stroke="var(--color-line)" stroke-width="1.5" />
+        <text x={258 + i * 48} y="91" fill="var(--color-ink)" font-size="11" font-family="monospace" text-anchor="middle">m{4 - i}</text>
+      </g>
+    ))}
+
+    <line x1="442" y1="70" x2="556" y2="52" stroke="var(--color-topics)" stroke-width="2" marker-end="url(#arrow-msg)" />
+    <line x1="442" y1="92" x2="556" y2="110" stroke="var(--color-topics)" stroke-width="2" marker-end="url(#arrow-msg)" />
+    <rect x="560" y="32" width="200" height="40" rx="8" fill="var(--color-bg)" stroke="var(--color-line)" stroke-width="2" />
+    <text x="660" y="57" fill="var(--color-ink)" font-size="12" font-family="monospace" text-anchor="middle">Consumer A: m1</text>
+    <rect x="560" y="90" width="200" height="40" rx="8" fill="var(--color-bg)" stroke="var(--color-line)" stroke-width="2" />
+    <text x="660" y="115" fill="var(--color-ink)" font-size="12" font-family="monospace" text-anchor="middle">Consumer B: m2</text>
+
+    <line x1="20" y1="168" x2="780" y2="168" stroke="var(--color-line)" stroke-width="1" stroke-dasharray="4 6" />
+
+    {/* ---------- Pub/Sub lane ---------- */}
+    <text x="20" y="200" fill="var(--color-ink)" font-size="13" font-weight="700" font-family="monospace">Pub/Sub: EVERY subscriber gets a copy</text>
+    <rect x="20" y="250" width="130" height="56" rx="10" fill="var(--color-bg)" stroke="var(--color-line)" stroke-width="2" />
+    <text x="85" y="283" fill="var(--color-ink)" font-size="13" font-weight="700" font-family="monospace" text-anchor="middle">Publisher</text>
+    <line x1="152" y1="278" x2="216" y2="278" stroke="var(--color-topics)" stroke-width="2" marker-end="url(#arrow-msg)" />
+
+    <rect x="220" y="238" width="220" height="80" rx="10" fill="var(--color-bg)" stroke="var(--color-topics)" stroke-width="2" />
+    <text x="330" y="262" fill="var(--color-muted)" font-size="11" font-family="monospace" text-anchor="middle">topic</text>
+    <rect x="290" y="270" width="80" height="34" rx="6" fill="var(--color-surface)" stroke="var(--color-line)" stroke-width="1.5" />
+    <text x="330" y="292" fill="var(--color-ink)" font-size="11" font-family="monospace" text-anchor="middle">OrderPlaced</text>
+
+    {[
+      { y: 216, label: 'Billing' },
+      { y: 262, label: 'Shipping' },
+      { y: 308, label: 'Email' },
+    ].map((s) => (
+      <g>
+        <line x1="442" y1="278" x2="556" y2={s.y + 20} stroke="var(--color-topics)" stroke-width="2" marker-end="url(#arrow-msg)" />
+        <rect x="560" y={s.y} width="200" height="40" rx="8" fill="var(--color-bg)" stroke="var(--color-line)" stroke-width="2" />
+        <text x="660" y={s.y + 25} fill="var(--color-ink)" font-size="12" font-family="monospace" text-anchor="middle">{s.label}: OrderPlaced</text>
+      </g>
+    ))}
+  </svg>
+)}

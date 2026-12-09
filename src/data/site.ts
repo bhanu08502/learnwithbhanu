@@ -11,9 +11,8 @@ export const site = {
 };
 
 export const about = [
-  "I'm a Cloud Architect at Siemens with more than 12 years of experience designing and delivering cloud platforms that are scalable, secure, and built to stay up. I work across AWS, Azure, GCP, and OCI, helping organizations modernize their infrastructure with cloud-native architecture, Kubernetes platforms, and automation.",
-  'My focus is enterprise multi-cloud: Infrastructure as Code, CI/CD automation, platform reliability, and security, all aimed at systems that are simpler and cheaper to run. I believe in DevOps, GitOps, and DevSecOps because they help teams ship faster and recover faster, even in large, complex organizations.',
-  "This site is where I share what I learn along the way: notes, references, and deep dives from real projects, written so you don't have to learn it the hard way.",
+  'Experienced Cloud Architect with 12+ years of expertise in designing and delivering scalable, secure, and highly available cloud solutions across AWS, Azure, GCP, and OCI. Currently working at Siemens, helping organizations modernize infrastructure through cloud-native architectures, Kubernetes platforms, automation, and DevOps transformation initiatives.',
+  'Specialized in building enterprise-grade multi-cloud environments with a strong focus on Infrastructure as Code, CI/CD automation, platform reliability, security, and operational efficiency. Passionate about driving innovation through DevOps, GitOps, and DevSecOps practices while enabling faster and more resilient software delivery across complex enterprise ecosystems.',
 ];
 
 export const stats = [
