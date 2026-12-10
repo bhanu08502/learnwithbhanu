@@ -1,0 +1,280 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import ArchDiagram from '../../components/ArchDiagram.astro';
+import { allArchitectures, architectureBySlug } from '../../data/architectures';
+
+export function getStaticPaths() {
+  return allArchitectures.map((a) => ({ params: { slug: a.slug } }));
+}
+
+const a = architectureBySlug.get(Astro.params.slug!)!;
+const related = a.related.map((s) => architectureBySlug.get(s)).filter((r) => r !== undefined);
+const i = allArchitectures.findIndex((x) => x.slug === a.slug);
+const prev = allArchitectures[i - 1];
+const next = allArchitectures[i + 1];
+const hasCloud = a.components.some(([, , aws, az, gcp]) => aws || az || gcp);
+
+// The generic pattern, plus one view per cloud when the architecture has cloud-specific diagrams.
+const cloudNames = { aws: 'AWS', azure: 'Azure', gcp: 'Google Cloud' } as const;
+const views = [
+  { key: 'pattern', label: 'Pattern', diagram: a.diagram, flow: a.flow },
+  ...(a.clouds
+    ? (['aws', 'azure', 'gcp'] as const).map((c) => ({ key: c, label: cloudNames[c], cloud: c, ...a.clouds![c] }))
+    : []),
+];
+
+const lists = [
+  { title: 'Use it when', items: a.useWhen, good: true },
+  { title: 'Avoid it when', items: a.avoidWhen, good: false },
+  { title: 'Pros', items: a.pros, good: true },
+  { title: 'Cons', items: a.cons, good: false },
+];
+---
+
+<Layout title={`${a.name} · Architectures`} description={a.tagline}>
+  <section class="relative overflow-hidden border-b border-line">
+    <div class="blueprint pointer-events-none absolute inset-0" aria-hidden="true"></div>
+    <div class="container-page relative pt-12 pb-12 sm:pt-16 fade-up">
+      <a href={`/architectures?tab=${a.category.slug}`} class="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-accent transition-colors">
+        <span aria-hidden="true">&larr;</span> All architectures
+      </a>
+      <p class="eyebrow mt-8">{a.category.label}</p>
+      <h1 class="mt-3 max-w-3xl text-4xl sm:text-5xl font-extrabold tracking-[-0.035em] leading-[1.05]">{a.name}</h1>
+      <p class="mt-4 max-w-2xl text-lg font-semibold text-muted">{a.tagline}</p>
+      <p class="mt-5 max-w-3xl leading-relaxed text-muted">{a.overview}</p>
+    </div>
+  </section>
+
+  <div class="container-page pt-10">
+    <!-- diagram + flow -->
+    <section class="card overflow-hidden" data-arch>
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4">
+        {views.length > 1 ? (
+          <div role="tablist" aria-label="Diagram version" class="flex flex-wrap gap-1 rounded-xl border border-line bg-bg p-1">
+            {views.map((v, n) => (
+              <button
+                type="button"
+                role="tab"
+                id={`view-tab-${v.key}`}
+                aria-controls={`view-${v.key}`}
+                aria-selected={n === 0 ? 'true' : 'false'}
+                data-view-tab={v.key}
+                class="view-tab rounded-lg px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:text-ink"
+              >{v.label}</button>
+            ))}
+          </div>
+        ) : (
+          <h2 class="text-xs font-semibold uppercase tracking-[0.15em] text-faint">Architecture diagram</h2>
+        )}
+        <div class="flex items-center gap-2">
+          <button type="button" data-flow-reset hidden class="btn btn-ghost !py-1.5 !px-3 text-xs">Show all</button>
+          <button type="button" data-flow-play class="btn btn-primary !py-1.5 !px-3 text-xs">
+            <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+            <span data-flow-play-label>Play request flow</span>
+          </button>
+        </div>
+      </div>
+      {views.map((v, n) => (
+        <div
+          data-view={v.key}
+          id={`view-${v.key}`}
+          role={views.length > 1 ? 'tabpanel' : undefined}
+          aria-labelledby={views.length > 1 ? `view-tab-${v.key}` : undefined}
+          hidden={n > 0}
+        >
+          {'cloud' in v && (
+            <p class="px-6 pt-5 text-sm text-muted">
+              The same architecture built with <strong class="text-ink">{v.label}</strong> services. Icons are the official {v.label} service icons.
+            </p>
+          )}
+          <div class="p-4 sm:p-6">
+            <ArchDiagram
+              diagram={v.diagram}
+              label={`${a.name} architecture diagram${'cloud' in v ? ` on ${v.label}` : ''}`}
+              cloud={'cloud' in v ? v.cloud : undefined}
+              uid={`arch-${v.key}`}
+            />
+          </div>
+          <div class="border-t border-line px-6 py-6">
+            <h2 class="text-xs font-semibold uppercase tracking-[0.15em] text-faint">
+              How a request flows{'cloud' in v && ` on ${v.label}`}
+            </h2>
+            <ol class="mt-4 grid gap-2">
+              {v.flow.map((step, i) => (
+                <li>
+                  <button type="button" data-flow-step={i + 1} class="flow-step flex w-full gap-3 rounded-lg px-2 py-2 text-left text-sm leading-relaxed text-muted transition-colors hover:bg-elevated">
+                    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent font-mono text-[11px] font-bold text-accent-ink">{i + 1}</span>
+                    <span class="pt-0.5">{step}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+            <p class="mt-3 text-xs text-faint">Click a step to highlight it in the diagram. Dashed arrows are asynchronous or background traffic.</p>
+          </div>
+        </div>
+      ))}
+    </section>
+
+    <!-- components -->
+    <section class="mt-10">
+      <h2 class="text-2xl font-extrabold tracking-tight">Components{hasCloud && ' & cloud services'}</h2>
+      <div class="card mt-5 overflow-x-auto">
+        <table class="w-full min-w-[720px] text-left text-sm">
+          <thead class="border-b border-line text-xs uppercase tracking-[0.1em] text-faint">
+            <tr>
+              <th class="px-5 py-3 font-semibold">Component</th>
+              <th class="px-5 py-3 font-semibold">Job</th>
+              {hasCloud && <th class="px-5 py-3 font-semibold">AWS</th>}
+              {hasCloud && <th class="px-5 py-3 font-semibold">Azure</th>}
+              {hasCloud && <th class="px-5 py-3 font-semibold">Google Cloud</th>}
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-line">
+            {a.components.map(([name, job, aws, az, gcp]) => (
+              <tr class="align-top">
+                <td class="px-5 py-3.5 font-semibold text-ink">{name}</td>
+                <td class="px-5 py-3.5 text-muted">{job}</td>
+                {hasCloud && [aws, az, gcp].map((s) => <td class="px-5 py-3.5 text-muted">{s || <span class="text-faint">—</span>}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- trade-offs -->
+    <section class="mt-10 grid gap-4 md:grid-cols-2">
+      {lists.map((l) => (
+        <div class="card p-6">
+          <h2 class="text-xs font-semibold uppercase tracking-[0.15em] text-faint">{l.title}</h2>
+          <ul class="mt-4 space-y-2.5">
+            {l.items.map((item) => (
+              <li class="flex gap-3 text-sm leading-relaxed text-muted">
+                {l.good ? (
+                  <svg class="mt-0.5 h-4 w-4 shrink-0 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                ) : (
+                  <svg class="mt-0.5 h-4 w-4 shrink-0 text-[#f87171]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" stroke-linecap="round" /></svg>
+                )}
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+
+    <!-- related -->
+    {related.length > 0 && (
+      <section class="mt-10">
+        <h2 class="text-2xl font-extrabold tracking-tight">Related architectures</h2>
+        <ul class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {related.map((r) => (
+            <li>
+              <a href={`/architectures/${r.slug}`} class="card group flex h-full flex-col p-5">
+                <p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">{r.category.label}</p>
+                <h3 class="mt-2 font-bold group-hover:text-accent transition-colors">{r.name}</h3>
+                <p class="mt-1.5 text-sm text-muted leading-relaxed">{r.tagline}</p>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <nav class="mt-12 flex flex-wrap justify-between gap-4 border-t border-line pt-6 text-sm" aria-label="More architectures">
+      {prev ? <a href={`/architectures/${prev.slug}`} class="font-semibold text-muted hover:text-accent">&larr; {prev.name}</a> : <span></span>}
+      {next && <a href={`/architectures/${next.slug}`} class="font-semibold text-muted hover:text-accent">{next.name} &rarr;</a>}
+    </nav>
+  </div>
+</Layout>
+
+<style>
+  .view-tab[aria-selected='true'] { background: var(--color-accent); color: var(--color-accent-ink); }
+  .flow-step.active { background: color-mix(in srgb, var(--color-accent) 12%, transparent); color: var(--color-ink); }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-arch]');
+  if (root) {
+    const playBtn = root.querySelector<HTMLButtonElement>('[data-flow-play]')!;
+    const playLabel = root.querySelector<HTMLElement>('[data-flow-play-label]')!;
+    const resetBtn = root.querySelector<HTMLButtonElement>('[data-flow-reset]')!;
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-view-tab]')];
+    const panels = [...root.querySelectorAll<HTMLElement>('[data-view]')];
+    let panel = panels[0];
+    let timer = 0;
+    let current = 0;
+
+    const diagram = () => panel.querySelector<HTMLElement>('[data-arch-diagram]')!;
+    const items = () => [...panel.querySelectorAll<HTMLButtonElement>('[data-flow-step]')];
+    const total = () => Math.max(Number(diagram().dataset.steps) || 0, items().length);
+
+    /** Highlights the arrows (and their boxes) for one step; 0 shows everything. */
+    function show(n: number) {
+      current = n;
+      const d = diagram();
+      d.classList.toggle('focus', n > 0);
+      d.querySelectorAll('.on').forEach((e) => e.classList.remove('on'));
+      items().forEach((b) => b.classList.toggle('active', Number(b.dataset.flowStep) === n));
+      resetBtn.hidden = n === 0;
+      if (!n) return;
+      d.querySelectorAll<SVGGElement>(`[data-step="${n}"]`).forEach((e) => {
+        e.classList.add('on');
+        for (const id of [e.dataset.from, e.dataset.to]) if (id) d.querySelector(`[data-node="${id}"]`)?.classList.add('on');
+      });
+    }
+
+    function stop() {
+      clearInterval(timer);
+      timer = 0;
+      playLabel.textContent = 'Play request flow';
+    }
+
+    /** Switches between the generic pattern and the cloud versions. */
+    function select(key: string, updateUrl = true) {
+      const next = panels.find((p) => p.dataset.view === key);
+      if (!next) return;
+      stop();
+      show(0);
+      panel = next;
+      panels.forEach((p) => (p.hidden = p !== next));
+      tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.viewTab === key)));
+      if (updateUrl) {
+        const url = new URL(location.href);
+        if (key === 'pattern') url.searchParams.delete('cloud');
+        else url.searchParams.set('cloud', key);
+        history.replaceState(null, '', url);
+      }
+    }
+
+    playBtn.addEventListener('click', () => {
+      if (timer) return stop();
+      playLabel.textContent = 'Pause';
+      show(current >= total() ? 1 : current + 1);
+      timer = window.setInterval(() => {
+        if (current >= total()) { stop(); show(0); return; }
+        show(current + 1);
+      }, 2600);
+    });
+    resetBtn.addEventListener('click', () => { stop(); show(0); });
+    root.addEventListener('click', (ev) => {
+      const b = (ev.target as Element).closest<HTMLButtonElement>('[data-flow-step]');
+      if (!b) return;
+      stop();
+      const n = Number(b.dataset.flowStep);
+      show(current === n ? 0 : n);
+    });
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => select(t.dataset.viewTab!));
+      t.addEventListener('keydown', (ev) => {
+        const step = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
+        if (!step) return;
+        const to = tabs[(i + step + tabs.length) % tabs.length];
+        to.focus();
+        select(to.dataset.viewTab!);
+      });
+    });
+    const initial = new URLSearchParams(location.search).get('cloud');
+    if (initial) select(initial, false);
+  }
+</script>

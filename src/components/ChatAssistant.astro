@@ -139,7 +139,7 @@ const suggestions = ['What is RPO?', 'Azure equivalent of S3', 'How does OAuth 2
 <script>
   type Eq = Partial<Record<'aws' | 'azure' | 'gcp', string>>;
   interface Doc {
-    type: 'topic' | 'cloud' | 'tool';
+    type: 'topic' | 'cloud' | 'tool' | 'architecture';
     name: string;
     group: string;
     desc: string;
@@ -263,7 +263,11 @@ const suggestions = ['What is RPO?', 'Azure equivalent of S3', 'How does OAuth 2
   }
 
   function renderDoc(box: HTMLElement, d: Indexed) {
-    const where = d.type === 'cloud' ? `${d.cloudName} · ${d.group}` : d.type === 'tool' ? `${d.tool} · ${d.group}` : `Topic · ${d.group}`;
+    const where =
+      d.type === 'cloud' ? `${d.cloudName} · ${d.group}`
+      : d.type === 'tool' ? `${d.tool} · ${d.group}`
+      : d.type === 'architecture' ? `Architecture · ${d.group}`
+      : `Topic · ${d.group}`;
     box.append(el('p', 'chat-title', d.name), el('p', 'text-xs text-faint', where), el('p', 'mt-2', d.desc));
 
     if (d.use) {

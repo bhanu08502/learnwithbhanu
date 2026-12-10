@@ -1,0 +1,348 @@
+---
+/**
+ * Architecture diagram, drawn at build time as SVG: columns of components
+ * left to right, with arrows between them. Arrows that belong to the numbered
+ * request flow carry a step badge; the page's "Play request flow" button
+ * (see the script below) highlights them one step at a time.
+ */
+import type { CloudKey, Diagram, NodeKind } from '../data/architectures/types';
+import { serviceIcons } from '../data/cloud/icons';
+
+interface Props {
+  diagram: Diagram;
+  label: string;
+  /** For cloud-specific diagrams: nodes that name a service show its official icon. */
+  cloud?: CloudKey;
+  /** Unique per diagram on a page (arrow markers are referenced by id). */
+  uid?: string;
+}
+const { diagram, label, cloud, uid = 'arch' } = Astro.props;
+const iconFor = (key?: string) => {
+  if (!key || !cloud) return undefined;
+  const src = serviceIcons[cloud][key];
+  if (!src) throw new Error(`Diagram "${label}": no ${cloud} icon for service "${key}"`);
+  return src;
+};
+
+const nCols = diagram.cols.length;
+// Dense diagrams get a wider canvas so arrow labels have room between columns.
+// Cloud diagrams put an icon in each box, so their boxes (and canvas) are wider.
+const W = Math.max(1000, nCols * (cloud ? 292 : 262));
+const colW = W / nCols;
+const nodeW = Math.round(Math.min(cloud ? 184 : 172, colW * (cloud ? 0.6 : 0.56)));
+const gapW = colW - nodeW;
+const vGap = 30;
+const headY = 22;
+const top = 46;
+
+/** Splits text into lines of at most `max` characters (at most three lines). */
+const lines = (s: string, max: number) => {
+  const words = s.split(' ');
+  const out: string[] = [];
+  let cur = '';
+  for (const w of words) {
+    if (cur && (cur + ' ' + w).length > max) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim();
+  }
+  if (cur) out.push(cur);
+  if (out.length === 2) {
+    // Balance the two lines so the second is never a lone short word.
+    let best = out;
+    for (let k = 1; k < words.length; k++) {
+      const c = [words.slice(0, k).join(' '), words.slice(k).join(' ')];
+      if (c[0].length <= max && c[1].length <= max && Math.max(c[0].length, c[1].length) < Math.max(best[0].length, best[1].length)) best = c;
+    }
+    return best;
+  }
+  return out.length > 3 ? [...out.slice(0, 2), out.slice(2).join(' ')] : out;
+};
+// Text area of a box: the full width, or what is left beside an icon.
+const ICON = 26;
+const textW = (hasIcon: boolean) => nodeW - (hasIcon ? ICON + 26 : 14);
+const labelLines = (label: string, hasIcon: boolean) => lines(label, Math.floor(textW(hasIcon) / (hasIcon ? 7.7 : 7.3)));
+const subLines = (sub: string | undefined, hasIcon: boolean) => (sub ? lines(sub, Math.floor(textW(hasIcon) / 6.1)).slice(0, 2) : []);
+const blockH = (l: number, sl: number) => l * 14 + sl * 13;
+const maxBlock = Math.max(...diagram.cols.flatMap(([, ...nodes]) =>
+  nodes.map(([, lbl, , sub, icon]) => blockH(labelLines(lbl, !!iconFor(icon)).length, subLines(sub, !!iconFor(icon)).length))));
+const nodeH = Math.max(58, 32 + maxBlock);
+const maxRows = Math.max(...diagram.cols.map((c) => c.length - 1));
+const nodesBottom = top + maxRows * nodeH + (maxRows - 1) * vGap;
+let lanes = 0;
+
+const kindLabel: Record<NodeKind, string> = {
+  user: 'client', edge: 'edge', network: 'network', compute: 'compute', container: 'containers',
+  function: 'serverless', data: 'database', cache: 'cache', queue: 'messaging', storage: 'storage',
+  ai: 'AI', security: 'security', ops: 'operations', external: 'external',
+};
+
+// Lay out the boxes: each column's nodes are centered vertically.
+type Box = { id: string; label: string; sub?: string; kind: NodeKind; icon?: string; x: number; y: number; col: number };
+const boxes = new Map<string, Box>();
+diagram.cols.forEach(([, ...nodes], c) => {
+  const colH = nodes.length * nodeH + (nodes.length - 1) * vGap;
+  const y0 = top + (maxRows * nodeH + (maxRows - 1) * vGap - colH) / 2;
+  nodes.forEach(([id, lbl, kind, sub, icon], r) => {
+    boxes.set(id, { id, label: lbl, sub, kind, icon: iconFor(icon), col: c, x: c * colW + colW / 2, y: y0 + r * (nodeH + vGap) + nodeH / 2 });
+  });
+});
+
+type Pt = { x: number; y: number };
+const bez = (p0: Pt, p1: Pt, p2: Pt, p3: Pt) => (t: number): Pt => {
+  const u = 1 - t;
+  const f = (k: 'x' | 'y') => u * u * u * p0[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t * t * t * p3[k];
+  return { x: f('x'), y: f('y') };
+};
+
+// Ports: arrows leaving or entering the same side of a box are spread along that side,
+// ordered by where the other end sits, so they don't start on top of each other.
+const sideLists = new Map<string, { i: number; y: number }[]>();
+diagram.edges.forEach(([from, to], i) => {
+  const a = boxes.get(from);
+  const b = boxes.get(to);
+  if (!a || !b || a.col === b.col) return;
+  const dir = Math.sign(b.x - a.x);
+  for (const [n, o, side] of [[a, b, dir], [b, a, -dir]] as const) {
+    const k = `${n.id}:${side}`;
+    sideLists.set(k, [...(sideLists.get(k) ?? []), { i, y: o.y }]);
+  }
+});
+const port = (n: Box, side: number, i: number) => {
+  const list = [...(sideLists.get(`${n.id}:${side}`) ?? [])].sort((p, q) => p.y - q.y || p.i - q.i);
+  const idx = list.findIndex((e) => e.i === i);
+  if (list.length < 2 || idx < 0) return 0;
+  const step = Math.min(12, (nodeH - 16) / (list.length - 1));
+  return (idx - (list.length - 1) / 2) * step;
+};
+
+// Arrows.
+const pairCount = new Map<string, number>();
+const fs = 11;
+const raw = diagram.edges.map(([from, to, rawLabel, step], i) => {
+  const a = boxes.get(from);
+  const b = boxes.get(to);
+  if (!a || !b) throw new Error(`Diagram "${label}": unknown node in edge ${from} → ${to}`);
+  const dashed = rawLabel.startsWith('~');
+  const text = dashed ? rawLabel.slice(1) : rawLabel;
+  const key = [from, to].sort().join('|');
+  const nth = pairCount.get(key) ?? 0;
+  pairCount.set(key, nth + 1);
+  const off = nth === 0 ? 0 : nth % 2 ? 10 : -10;
+
+  let d: string;
+  let at: (t: number) => Pt;
+  let vertical = false; // labels on vertical arrows and lanes stay on one line
+  // Would a curve between columns cut through a box in a column it skips?
+  const hitsBox = (f: (t: number) => Pt) =>
+    [...boxes.values()].some((x) => x.col !== a.col && x.col !== b.col && Array.from({ length: 41 }, (_, j) => f(j / 40)).some((q) =>
+      Math.abs(q.x - x.x) < nodeW / 2 + 4 && Math.abs(q.y - x.y) < nodeH / 2 + 4));
+  let curve: ((t: number) => Pt) | null = null;
+  let curveD = '';
+  if (a.col !== b.col) {
+    const dir = Math.sign(b.x - a.x);
+    const s0 = { x: a.x + (dir * nodeW) / 2, y: a.y + port(a, dir, i) };
+    const e0 = { x: b.x - (dir * nodeW) / 2 - dir * 2, y: b.y + port(b, -dir, i) };
+    const k0 = Math.max(30, Math.abs(e0.x - s0.x) / 2);
+    curve = bez(s0, { x: s0.x + dir * k0, y: s0.y }, { x: e0.x - dir * k0, y: e0.y }, e0);
+    curveD = `M${s0.x},${s0.y} C${s0.x + dir * k0},${s0.y} ${e0.x - dir * k0},${e0.y} ${e0.x},${e0.y}`;
+  }
+  if (curve && Math.abs(a.col - b.col) > 1 && hitsBox(curve)) {
+    // Route it along a lane under the diagram instead: down, across, up.
+    const laneY = nodesBottom + 22 + lanes * 26;
+    lanes++;
+    const dir = b.x > a.x ? 1 : -1;
+    const inset = nodeW / 2 - 22 - (lanes - 1) * 10;
+    const r = 10;
+    // An end with another box below it is reached from the side, via the gap next to its column.
+    const blocked = (n: Box) => [...boxes.values()].some((x) => x.col === n.col && x.y > n.y);
+    const gx = (n: Box, side: number) => n.x + side * (colW / 2) - side * (lanes - 1) * 8;
+    let sx: number;
+    let path: string;
+    if (blocked(a)) {
+      sx = gx(a, dir);
+      const py = a.y + port(a, dir, i);
+      path = `M${a.x + (dir * nodeW) / 2},${py} H${sx - dir * r} Q${sx},${py} ${sx},${py + r} V${laneY - r}`;
+    } else {
+      sx = a.x + dir * inset;
+      path = `M${sx},${a.y + nodeH / 2} V${laneY - r}`;
+    }
+    const tx = blocked(b) ? gx(b, -dir) : b.x - dir * inset;
+    path += ` Q${sx},${laneY} ${sx + dir * r},${laneY} H${tx - dir * r} Q${tx},${laneY} ${tx},${laneY - r}`;
+    path += blocked(b)
+      ? ` V${b.y + port(b, -dir, i) + r} Q${tx},${b.y + port(b, -dir, i)} ${tx + dir * r},${b.y + port(b, -dir, i)} H${b.x - (dir * nodeW) / 2 - dir * 2}`
+      : ` V${b.y + nodeH / 2 + 2}`;
+    d = path;
+    at = (t) => ({ x: sx + (tx - sx) * t, y: laneY });
+    vertical = true; // plenty of room on the lane: keep the label on one line
+  } else if (curve) {
+    d = curveD;
+    at = curve;
+  } else {
+    // Same column: if adjacent, a straight vertical arrow; otherwise curve out to the right.
+    const down = b.y > a.y;
+    const adjacent = Math.abs(b.y - a.y) < nodeH + vGap + 1;
+    if (adjacent) {
+      const sx = a.x + off * 2;
+      const sy = a.y + (down ? nodeH / 2 : -nodeH / 2);
+      const ty = b.y - (down ? nodeH / 2 + 2 : -nodeH / 2 - 2);
+      d = `M${sx},${sy} L${sx},${ty}`;
+      vertical = true;
+      at = (t) => ({ x: sx, y: sy + (ty - sy) * t });
+    } else {
+      const s = { x: a.x + nodeW / 2, y: a.y };
+      const e = { x: b.x + nodeW / 2 + 2, y: b.y };
+      const c1 = { x: s.x + 60, y: s.y };
+      const c2 = { x: e.x + 60, y: e.y };
+      d = `M${s.x},${s.y} C${c1.x},${c1.y} ${c2.x},${c2.y} ${e.x},${e.y}`;
+      at = bez(s, c1, c2, e);
+    }
+  }
+  // A label wider than the gap between columns goes on two lines.
+  const pad = step ? 30 : 14;
+  const cw = fs * 0.6;
+  let tl = text ? [text] : [];
+  if (!vertical && text.includes(' ') && text.length * cw + pad > gapW - 6) {
+    const ws = text.split(' ');
+    let bestSplit = 1;
+    for (let k = 1; k < ws.length; k++) {
+      const m = Math.max(ws.slice(0, k).join(' ').length, ws.slice(k).join(' ').length);
+      if (m < Math.max(ws.slice(0, bestSplit).join(' ').length, ws.slice(bestSplit).join(' ').length)) bestSplit = k;
+    }
+    tl = [ws.slice(0, bestSplit).join(' '), ws.slice(bestSplit).join(' ')];
+  }
+  const tw = tl.length ? Math.max(...tl.map((l) => l.length)) * cw + pad : 20;
+  const th = tl.length > 1 ? 34 : 22;
+  return { i, from, to, d, at, text, tl, step, dashed, tw, th, mid: { x: 0, y: 0 } };
+});
+
+// Place the labels: try spots along each arrow (and slightly above/below it) and keep the one
+// that covers the fewest boxes and earlier labels. Numbered flow labels are placed first.
+type Rect = { x: number; y: number; w: number; h: number };
+const overlap = (p: Rect, q: Rect) =>
+  Math.max(0, Math.min(p.x + p.w, q.x + q.w) - Math.max(p.x, q.x)) * Math.max(0, Math.min(p.y + p.h, q.y + q.h) - Math.max(p.y, q.y));
+const nodeRects: Rect[] = [...boxes.values()].map((b) => ({ x: b.x - nodeW / 2 - 4, y: b.y - nodeH / 2 - 3, w: nodeW + 8, h: nodeH + 6 }));
+const placed: Rect[] = [];
+const ts = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74];
+const dys = [0, -13, 13, -26, 26, -39, 39, -52, 52];
+[...raw]
+  .filter((e) => e.text || e.step)
+  .sort((p, q) => (q.step ? 1 : 0) - (p.step ? 1 : 0) || p.i - q.i)
+  .forEach((e) => {
+    let best = { score: Infinity, x: 0, y: 0 };
+    for (const dy of dys) {
+      for (const t of ts) {
+        const p = e.at(t);
+        const r = { x: p.x - e.tw / 2, y: p.y + dy - e.th / 2, w: e.tw, h: e.th };
+        let score = Math.abs(dy) * 4 + Math.abs(t - 0.5) * 60;
+        if (r.x < 2 || r.x + r.w > W - 2) score += 5000;
+        for (const n of nodeRects) score += overlap(r, n) * 6;
+        for (const o of placed) score += overlap(r, o) * 10;
+        if (score < best.score) best = { score, x: p.x, y: p.y + dy };
+      }
+    }
+    e.mid = { x: best.x, y: best.y };
+    placed.push({ x: best.x - e.tw / 2 - 2, y: best.y - e.th / 2 - 1, w: e.tw + 4, h: e.th + 2 });
+  });
+const edges = raw;
+const H = nodesBottom + (lanes ? 22 + lanes * 26 : 18);
+const steps = Math.max(0, ...diagram.edges.map((e) => e[3]));
+---
+
+<div class="arch-diagram overflow-x-auto" data-arch-diagram data-steps={steps}>
+  <svg viewBox={`0 0 ${W} ${H}`} class="w-full h-auto" style={`min-width:${Math.round(W * 0.76)}px;--arrow-on:url(#${uid}-arrow-on)`} role="img" aria-label={label}>
+    <defs>
+      <marker id={`${uid}-arrow`} viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" class="arch-arrowhead" />
+      </marker>
+      <marker id={`${uid}-arrow-on`} viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" class="arch-arrowhead-on" />
+      </marker>
+    </defs>
+
+    {diagram.cols.map(([title], c) => (
+      <text x={c * colW + colW / 2} y={headY} text-anchor="middle" class="arch-colhead">{title}</text>
+    ))}
+
+    {edges.map((e) => (
+      <g class:list={['arch-edge', e.dashed && 'dashed']} data-step={e.step || undefined} data-from={e.from} data-to={e.to}>
+        <path d={e.d} marker-end={`url(#${uid}-arrow)`} />
+      </g>
+    ))}
+
+    {[...boxes.values()].map((b) => {
+      const ls = labelLines(b.label, !!b.icon);
+      const ss = subLines(b.sub, !!b.icon);
+      const left = b.x - nodeW / 2;
+      // With an icon, text is left-aligned beside it; otherwise centered.
+      const tx = b.icon ? left + ICON + 18 : b.x;
+      const anchor = b.icon ? 'start' : 'middle';
+      const y0 = b.y + 4 - blockH(ls.length, ss.length) / 2 + 10.5;
+      return (
+        <g class={`arch-node kind-${b.kind}`} data-node={b.id}>
+          <rect x={left} y={b.y - nodeH / 2} width={nodeW} height={nodeH} rx="10" />
+          <text x={left + 9} y={b.y - nodeH / 2 + 12} class="arch-kind">{kindLabel[b.kind]}</text>
+          {b.icon && <image href={b.icon} x={left + 10} y={b.y + 4 - ICON / 2} width={ICON} height={ICON} />}
+          {ls.map((l, i) => (
+            <text x={tx} y={y0 + i * 14} text-anchor={anchor} class="arch-label">{l}</text>
+          ))}
+          {ss.map((l, i) => (
+            <text x={tx} y={y0 + ls.length * 14 + i * 13 + 1} text-anchor={anchor} class="arch-sub">{l}</text>
+          ))}
+        </g>
+      );
+    })}
+
+    {/* labels go last so they sit above every line */}
+    {edges.filter((e) => e.text || e.step).map((e) => (
+      <g class="arch-tag" data-step={e.step || undefined}>
+        <rect x={e.mid.x - e.tw / 2} y={e.mid.y - e.th / 2} width={e.tw} height={e.th} rx={e.th > 22 ? 12 : 11} />
+        {e.step ? (
+          <>
+            <circle cx={e.mid.x - e.tw / 2 + 10} cy={e.mid.y} r="7.5" class="arch-badge" />
+            <text x={e.mid.x - e.tw / 2 + 10} y={e.mid.y + 3.5} text-anchor="middle" class="arch-badge-n">{e.step}</text>
+          </>
+        ) : null}
+        {e.tl.map((l, k) => (
+          <text
+            x={e.step ? e.mid.x - e.tw / 2 + 22 : e.mid.x}
+            y={e.mid.y + 4 + (k - (e.tl.length - 1) / 2) * 13}
+            text-anchor={e.step ? 'start' : 'middle'}
+            class="arch-tag-text"
+          >{l}</text>
+        ))}
+      </g>
+    ))}
+  </svg>
+</div>
+
+<style is:global>
+  .arch-diagram svg { font-family: var(--font-sans); }
+  .arch-colhead { fill: var(--color-faint); font: 600 11px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; }
+  .arch-node rect { fill: var(--color-surface); stroke: var(--k, var(--color-line)); stroke-width: 1.6; transition: all 0.25s ease; }
+  .arch-node .arch-kind { fill: var(--k); font: 600 8.5px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; }
+  .arch-label { fill: var(--color-ink); font-size: 13.5px; font-weight: 700; }
+  .arch-sub { fill: var(--color-muted); font-size: 11px; }
+  .arch-edge path { fill: none; stroke: var(--color-faint); stroke-width: 1.6; transition: all 0.25s ease; }
+  .arch-edge.dashed path { stroke-dasharray: 5 5; }
+  .arch-arrowhead { fill: var(--color-faint); }
+  .arch-arrowhead-on { fill: var(--color-accent); }
+  .arch-diagram .arch-edge.on path { marker-end: var(--arrow-on); }
+  .arch-tag rect { fill: var(--color-bg); stroke: var(--color-line); stroke-width: 1; }
+  .arch-tag-text { fill: var(--color-muted); font: 500 11px var(--font-mono); }
+  .arch-badge { fill: var(--color-accent); }
+  .arch-badge-n { fill: var(--color-accent-ink); font: 700 9.5px var(--font-mono); }
+  .arch-tag, .arch-edge, .arch-node { transition: opacity 0.25s ease; }
+
+  /* kinds */
+  .kind-user { --k: #94a3b8; } .kind-edge { --k: #38bdf8; } .kind-network { --k: #60a5fa; }
+  .kind-compute, .kind-container, .kind-function { --k: var(--color-accent); }
+  .kind-data, .kind-storage { --k: #f59e0b; } .kind-cache { --k: #fb923c; }
+  .kind-queue { --k: #a78bfa; } .kind-ai { --k: #f472b6; } .kind-security { --k: #f87171; }
+  .kind-ops { --k: #a3a3a3; } .kind-external { --k: #94a3b8; }
+
+  /* highlighting one step of the flow */
+  .arch-diagram.focus .arch-edge, .arch-diagram.focus .arch-tag, .arch-diagram.focus .arch-node { opacity: 0.22; }
+  .arch-diagram.focus .on { opacity: 1 !important; }
+  .arch-diagram .arch-edge.on path { stroke: var(--color-accent); stroke-width: 2.6; }
+  .arch-diagram .arch-node.on rect { fill: color-mix(in srgb, var(--k) 14%, var(--color-surface)); stroke-width: 2.4; }
+  .arch-diagram .arch-tag.on rect { stroke: var(--color-accent); }
+  .arch-diagram .arch-tag.on .arch-tag-text { fill: var(--color-ink); }
+</style>
