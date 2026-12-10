@@ -1,0 +1,62 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import TabBar from '../../components/TabBar.astro';
+import { architectureCategories } from '../../data/architectures';
+
+const tabs = architectureCategories.map((c) => ({ value: c.slug, label: c.label, count: c.items.length }));
+const total = architectureCategories.reduce((n, c) => n + c.items.length, 0);
+
+---
+
+<Layout
+  title="Architectures"
+  description="Application styles, cloud reference architectures, data and AI architectures, and resilience patterns, each with a diagram, request flow, trade-offs, and AWS, Azure, and Google Cloud services."
+>
+  <PageHeader
+    eyebrow="Architectures"
+    title="Architecture patterns, explained"
+    description={`${total} architectures, each with a diagram you can step through, how a request flows through it, when to use it, the trade-offs, and the AWS, Azure, and Google Cloud services for every component.`}
+  />
+
+  <div class="container-page pt-10">
+    <TabBar tabs={tabs} label="Architecture categories" />
+
+    {architectureCategories.map((cat, i) => (
+      <section class="tab-panel mt-8" data-panel={cat.slug} hidden={i !== 0} role="tabpanel" aria-label={cat.label}>
+        <p class="max-w-3xl text-muted leading-relaxed">{cat.intro}</p>
+        <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {cat.items.map((a) => (
+            <li>
+              <a href={`/architectures/${a.slug}`} class="card group flex h-full flex-col p-6">
+                <p class="flex flex-wrap items-center gap-x-1.5 gap-y-1 font-mono text-[10.5px] uppercase tracking-[0.1em] text-faint">
+                  {a.diagram.cols.map((c, n) => (
+                    <>
+                      {n > 0 && <span aria-hidden="true" class="text-accent">&rarr;</span>}
+                      <span>{c[0]}</span>
+                    </>
+                  ))}
+                </p>
+                <h2 class="mt-4 text-lg font-bold group-hover:text-accent transition-colors">{a.name}</h2>
+                <p class="mt-2 text-sm text-muted leading-relaxed">{a.tagline}</p>
+                {a.clouds && (
+                  <p class="mt-4 flex flex-wrap gap-1.5">
+                    {['AWS', 'Azure', 'Google Cloud'].map((c) => (
+                      <span class="rounded-md border border-line px-2 py-0.5 text-[11px] font-semibold text-muted">{c}</span>
+                    ))}
+                  </p>
+                )}
+                <span class="mt-auto flex items-center justify-between pt-5 text-sm">
+                  <span class="font-semibold">
+                    Explore <span aria-hidden="true" class="inline-block transition-transform group-hover:translate-x-1">&rarr;</span>
+                  </span>
+                  <span class="font-mono text-[11px] text-faint">{a.flow.length} steps · {a.components.length} components</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</Layout>
