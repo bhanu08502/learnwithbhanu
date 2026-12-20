@@ -6,6 +6,7 @@ const navItems = [
   { href: '/topics', label: 'Topics' },
   { href: '/architectures', label: 'Architectures' },
   { href: '/materials', label: 'Materials' },
+  { href: '/about', label: 'About' },
 ];
 const currentPath = Astro.url.pathname;
 const isActive = (href: string) => currentPath === href || currentPath.startsWith(`${href}/`);
@@ -32,7 +33,7 @@ const isActive = (href: string) => currentPath === href || currentPath.startsWit
         ))}
       </ul>
 
-      <a href="/#contact" class="hidden md:inline-flex btn btn-ghost !py-2 !px-3.5 ml-2">Contact</a>
+      <a href="/about#contact" class="hidden md:inline-flex btn btn-ghost !py-2 !px-3.5 ml-2">Contact</a>
       <ThemeToggle />
 
       <button
@@ -54,7 +55,7 @@ const isActive = (href: string) => currentPath === href || currentPath.startsWit
   </nav>
 
   <ul id="mobile-nav" class="hidden md:hidden flex-col border-t border-line container-page py-2">
-    {[...navItems, { href: '/#contact', label: 'Contact' }].map((item) => (
+    {[...navItems, { href: '/about#contact', label: 'Contact' }].map((item) => (
       <li>
         <a
           href={item.href}

@@ -323,3 +323,97 @@ const { slug } = Astro.props;
     ))}
   </svg>
 )}
+
+{slug === 'mlops' && (
+  <svg viewBox="0 0 800 300" class="w-full h-auto" role="img" aria-label="The MLOps loop: data and features feed a training pipeline, which registers models in a model registry; the production model is served to apps and monitored, and drift triggers retraining.">
+    <defs>
+      <marker id="arrow-mlops" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--color-topics)" />
+      </marker>
+      <marker id="arrow-mlops-muted" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--color-muted)" />
+      </marker>
+    </defs>
+
+    {[
+      { x: 20, title: 'Data', sub: 'versioned' },
+      { x: 175, title: 'Features', sub: 'feature store' },
+      { x: 330, title: 'Train', sub: 'pipeline + tracking', hl: true },
+      { x: 485, title: 'Registry', sub: 'model versions' },
+      { x: 640, title: 'Serve', sub: 'API / batch', hl: true },
+    ].map((b) => (
+      <g>
+        <rect x={b.x} y="50" width="140" height="72" rx="10" fill="var(--color-bg)" stroke={b.hl ? 'var(--color-topics)' : 'var(--color-line)'} stroke-width="2" />
+        <text x={b.x + 70} y="82" fill="var(--color-ink)" font-size="14" font-weight="700" font-family="monospace" text-anchor="middle">{b.title}</text>
+        <text x={b.x + 70} y="104" fill="var(--color-muted)" font-size="11" font-family="monospace" text-anchor="middle">{b.sub}</text>
+      </g>
+    ))}
+    {[160, 315, 470, 625].map((x) => (
+      <line x1={x + 1} y1="86" x2={x + 12} y2="86" stroke="var(--color-topics)" stroke-width="2" marker-end="url(#arrow-mlops)" />
+    ))}
+    <text x="555" y="40" fill="var(--color-topics)" font-size="11" font-weight="700" font-family="monospace" text-anchor="middle">evaluate → promote</text>
+
+    {/* monitoring + retrain loop */}
+    <rect x="485" y="200" width="295" height="72" rx="10" fill="var(--color-bg)" stroke="var(--color-line)" stroke-width="2" />
+    <text x="632" y="232" fill="var(--color-ink)" font-size="14" font-weight="700" font-family="monospace" text-anchor="middle">Monitor</text>
+    <text x="632" y="254" fill="var(--color-muted)" font-size="11" font-family="monospace" text-anchor="middle">drift · accuracy · latency · cost</text>
+    <line x1="710" y1="124" x2="710" y2="196" stroke="var(--color-topics)" stroke-width="2" marker-end="url(#arrow-mlops)" />
+    <text x="720" y="166" fill="var(--color-muted)" font-size="11" font-family="monospace">predictions</text>
+    <path d="M483,236 L400,236 L400,126" fill="none" stroke="var(--color-muted)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-mlops-muted)" />
+    <text x="410" y="190" fill="var(--color-muted)" font-size="11" font-family="monospace">drift → retrain</text>
+
+    <text x="20" y="200" fill="var(--color-muted)" font-size="11" font-family="monospace">version code, data and models;</text>
+    <text x="20" y="216" fill="var(--color-muted)" font-size="11" font-family="monospace">automate the loop end to end</text>
+  </svg>
+)}
+
+{slug === 'aiops' && (
+  <svg viewBox="0 0 800 300" class="w-full h-auto" role="img" aria-label="The AIOps flow: metrics, logs, traces, events and changes are collected, then ML detects anomalies, correlates alerts, finds the root cause, and either notifies the on-call engineer or runs an automated fix, with feedback improving the models.">
+    <defs>
+      <marker id="arrow-aiops" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--color-topics)" />
+      </marker>
+      <marker id="arrow-aiops-muted" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--color-muted)" />
+      </marker>
+    </defs>
+
+    {/* signal sources */}
+    {['Metrics', 'Logs', 'Traces', 'Events', 'Changes'].map((label, i) => (
+      <g>
+        <rect x="20" y={20 + i * 46} width="120" height="36" rx="8" fill="var(--color-bg)" stroke="var(--color-line)" stroke-width="2" />
+        <text x="80" y={43 + i * 46} fill="var(--color-ink)" font-size="12" font-weight="700" font-family="monospace" text-anchor="middle">{label}</text>
+        <line x1="142" y1={38 + i * 46} x2="196" y2="130" stroke="var(--color-line)" stroke-width="1.5" />
+      </g>
+    ))}
+    <line x1="196" y1="130" x2="212" y2="130" stroke="var(--color-topics)" stroke-width="2" marker-end="url(#arrow-aiops)" />
+
+    {[
+      { x: 216, title: 'Detect', sub: 'anomalies' },
+      { x: 356, title: 'Correlate', sub: 'alerts → incident' },
+      { x: 496, title: 'Diagnose', sub: 'root cause', hl: true },
+    ].map((b) => (
+      <g>
+        <rect x={b.x} y="94" width="124" height="72" rx="10" fill="var(--color-bg)" stroke={b.hl ? 'var(--color-topics)' : 'var(--color-line)'} stroke-width="2" />
+        <text x={b.x + 62} y="126" fill="var(--color-ink)" font-size="14" font-weight="700" font-family="monospace" text-anchor="middle">{b.title}</text>
+        <text x={b.x + 62} y="148" fill="var(--color-muted)" font-size="11" font-family="monospace" text-anchor="middle">{b.sub}</text>
+      </g>
+    ))}
+    <line x1="342" y1="130" x2="352" y2="130" stroke="var(--color-topics)" stroke-width="2" marker-end="url(#arrow-aiops)" />
+    <line x1="482" y1="130" x2="492" y2="130" stroke="var(--color-topics)" stroke-width="2" marker-end="url(#arrow-aiops)" />
+
+    {/* actions */}
+    <rect x="660" y="54" width="120" height="56" rx="10" fill="var(--color-bg)" stroke="var(--color-topics)" stroke-width="2" />
+    <text x="720" y="80" fill="var(--color-ink)" font-size="13" font-weight="700" font-family="monospace" text-anchor="middle">Auto-fix</text>
+    <text x="720" y="98" fill="var(--color-muted)" font-size="11" font-family="monospace" text-anchor="middle">runbook</text>
+    <rect x="660" y="150" width="120" height="56" rx="10" fill="var(--color-bg)" stroke="var(--color-line)" stroke-width="2" />
+    <text x="720" y="176" fill="var(--color-ink)" font-size="13" font-weight="700" font-family="monospace" text-anchor="middle">Notify</text>
+    <text x="720" y="194" fill="var(--color-muted)" font-size="11" font-family="monospace" text-anchor="middle">on-call + context</text>
+    <line x1="622" y1="120" x2="656" y2="86" stroke="var(--color-topics)" stroke-width="2" marker-end="url(#arrow-aiops)" />
+    <line x1="622" y1="142" x2="656" y2="176" stroke="var(--color-topics)" stroke-width="2" marker-end="url(#arrow-aiops)" />
+
+    {/* feedback */}
+    <path d="M720,208 L720,262 L278,262 L278,170" fill="none" stroke="var(--color-muted)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-aiops-muted)" />
+    <text x="500" y="284" fill="var(--color-muted)" font-size="11" font-family="monospace" text-anchor="middle">feedback: was it useful? the models learn</text>
+  </svg>
+)}
