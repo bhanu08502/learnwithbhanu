@@ -11,7 +11,7 @@ interface Props {
 }
 
 const { title, description = site.description } = Astro.props;
-const fullTitle = title ? `${title} | ${site.name}` : `${site.name} · Cloud Architecture, Kubernetes & DevOps`;
+const fullTitle = title ? `${title} | ${site.name}` : `${site.name} · ${site.tagline}`;
 ---
 
 <!doctype html>
@@ -24,6 +24,8 @@ const fullTitle = title ? `${title} | ${site.name}` : `${site.name} · Cloud Arc
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content={new URL(Astro.url.pathname, site.url)} />
+    <link rel="canonical" href={new URL(Astro.url.pathname, site.url)} />
     <meta property="og:site_name" content={site.name} />
     <meta name="twitter:card" content="summary" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

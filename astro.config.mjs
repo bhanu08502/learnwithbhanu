@@ -2,9 +2,7 @@ import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  redirects: {
-    '/about': '/',
-  },
+  site: 'https://bhanu.is-a.dev',
   vite: {
     plugins: [tailwindcss()],
   },
