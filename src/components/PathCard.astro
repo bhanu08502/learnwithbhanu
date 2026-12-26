@@ -1,0 +1,66 @@
+---
+/**
+ * A career path as a card linking to its page. Progress is filled in by
+ * wireProgress() (src/utils/progress.ts) on the page that uses it.
+ */
+import Icon from './Icon.astro';
+import type { CareerPath } from '../data/paths';
+
+interface Props {
+  path: CareerPath;
+}
+const { path } = Astro.props;
+const ready = path.modules.flatMap((m) => m.lessons.filter((l) => l.href).map((l) => ({ href: l.href!, title: l.title })));
+---
+
+<a
+  href={`/paths/${path.slug}`}
+  class="card path-card group relative flex h-full flex-col overflow-hidden p-6"
+  data-pillar={path.pillar}
+  data-path-progress
+  data-lessons={JSON.stringify(ready)}
+>
+  <div class="flex items-center justify-between gap-3">
+    <span class="flex h-11 w-11 items-center justify-center rounded-2xl" style="color:var(--path-hue);background:color-mix(in srgb, var(--path-hue) 14%, transparent)">
+      <Icon name={path.icon} class="h-5 w-5" />
+    </span>
+    <span class="level-badge">{path.level}</span>
+  </div>
+
+  <h3 class="mt-5 text-xl font-extrabold tracking-tight">{path.role}</h3>
+  <p class="mt-2 text-sm text-muted leading-relaxed">{path.tagline}</p>
+
+  <ol class="mt-5 space-y-1.5 text-sm">
+    {path.modules.map((m, i) => (
+      <li class="flex items-center gap-2.5 text-muted">
+        <span class="font-mono text-[11px]" style="color:var(--path-hue)">{String(i + 1).padStart(2, '0')}</span>
+        {m.title}
+      </li>
+    ))}
+  </ol>
+
+  <div class="mt-auto pt-6">
+    <div class="flex items-center justify-between gap-2 text-xs text-faint">
+      <span>{path.lessonCount} lessons · {path.readyCount} ready</span>
+      <span class="font-mono" data-progress-label>0 of {path.readyCount} done</span>
+    </div>
+    <div class="progress-track mt-2"><div class="progress-fill" data-progress-bar></div></div>
+    <span class="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold" style="color:var(--path-hue)">
+      View the path <span aria-hidden="true" class="transition-transform group-hover:translate-x-1">&rarr;</span>
+    </span>
+  </div>
+</a>
+
+<style>
+  .path-card {
+    border-top: 3px solid var(--path-hue);
+    background:
+      radial-gradient(22rem 12rem at 0% 0%, color-mix(in srgb, var(--path-hue) 9%, transparent), transparent 70%),
+      var(--color-surface);
+  }
+  .path-card:hover {
+    border-color: color-mix(in srgb, var(--path-hue) 60%, var(--color-line));
+    border-top-color: var(--path-hue);
+    box-shadow: 0 18px 40px -24px var(--path-hue);
+  }
+</style>

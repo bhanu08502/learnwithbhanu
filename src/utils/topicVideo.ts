@@ -1,25 +1,37 @@
 import type { TopicVideo } from '../data/topicVideos';
+import type { TopicScript } from '../data/topicScripts';
 
-/**
- * Seconds a step scene stays on screen: long enough for every animated beat,
- * and long enough to read the step's subtitle (about 3.3 words a second).
- */
-export const stepSeconds = (beats: number, text = '') => {
-  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
-  return Math.max(4.5, 2.4 + beats * 1.05, 1.8 + words / 3.3);
-};
+const words = (t = '') => (t.trim() ? t.trim().split(/\s+/).length : 0);
 
-const words = (t: string) => (t.trim() ? t.trim().split(/\s+/).length : 0);
+/** Seconds to say a line at a relaxed, conversational pace (about 2.6 words a second). */
+export const speakSeconds = (text = '') => words(text) / 2.6;
 
-/** The key-takeaway scene: time to read the summary and the real-world example. */
-export const takeawaySeconds = (desc: string, example = '') => Math.max(6, 2 + (words(desc) + words(example)) / 3.3);
+/** A step scene: long enough for every animated beat, and to say the step's line. */
+export const stepSeconds = (beats: number, text = '') => Math.max(4.5, 2.4 + beats * 1.05, 1.5 + speakSeconds(text));
 
-export const TITLE_SECONDS = 5;
+/** The title scene: the opening line. */
+export const titleSeconds = (hook = '') => Math.max(5, 1.5 + speakSeconds(hook));
+
+/** The takeaway scene: the closing line, plus time to read where you'll see it. */
+export const takeawaySeconds = (wrap: string, example = '') => Math.max(6, 2 + speakSeconds(wrap) + words(example) / 6);
+
 export const RECAP_SECONDS = 9;
 
-/** Total length of a topic video: title, one scene per step, and the recap. */
-export const videoSeconds = (v: TopicVideo, steps: string[] = [], desc = '', example = '') =>
-  TITLE_SECONDS +
-  v.steps.reduce((n, [, ...beats], i) => n + stepSeconds(beats.length, steps[i]), 0) +
-  takeawaySeconds(desc, example) +
+interface Item {
+  steps: string[];
+  desc: string;
+  example: string;
+}
+
+/** Total length of a topic video: title, one scene per step, takeaway and recap. */
+export const videoSeconds = (v: TopicVideo, item: Item, script?: TopicScript) =>
+  titleSeconds(script?.hook) +
+  v.steps.reduce((n, [, ...beats], i) => n + stepSeconds(beats.length, script?.say[i] ?? item.steps[i]), 0) +
+  takeawaySeconds(script?.wrap ?? item.desc, item.example) +
   RECAP_SECONDS;
+
+/** 84 → "1:24" */
+export const clock = (secs: number) => {
+  const s = Math.round(secs);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};

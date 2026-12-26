@@ -1,0 +1,232 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import Icon from '../../../components/Icon.astro';
+import { careerPaths, pathBySlug, pillars, type CareerPath, type LessonKind } from '../../../data/paths';
+
+export function getStaticPaths() {
+  return careerPaths.map((path) => ({ params: { slug: path.slug }, props: { path } }));
+}
+
+const { path } = Astro.props as { path: CareerPath };
+const ready = path.modules.flatMap((m) => m.lessons.filter((l) => l.href).map((l) => ({ href: l.href!, title: l.title })));
+const first = ready[0];
+const pillar = pillars.find((p) => p.id === path.pillar)!;
+const related = (slugs: string[] = []) => slugs.map((s) => pathBySlug.get(s)).filter((p) => p !== undefined);
+const from = related(path.from);
+const next = related(path.next);
+const article = /^[AEIOU]/.test(path.role) ? 'an' : 'a';
+
+const kindMeta: Record<LessonKind, { label: string; icon: string }> = {
+  concept: { label: 'Lesson + video', icon: 'book' },
+  concepts: { label: 'Lesson + videos', icon: 'book' },
+  architecture: { label: 'Architecture', icon: 'layers' },
+  'hands-on': { label: 'Hands-on tool guide', icon: 'terminal' },
+  soon: { label: 'Coming soon', icon: 'calendar' },
+};
+
+let n = 0;
+---
+
+<Layout title={`${path.role} career path`} description={`${path.tagline} What ${article} ${path.role} does, the skills and certifications the role needs, and a step-by-step curriculum.`}>
+  <div data-pillar={path.pillar} data-path-progress data-lessons={JSON.stringify(ready)}>
+    <!-- ================= Hero ================= -->
+    <section class="path-hero relative overflow-hidden border-b border-line">
+      <div class="blueprint pointer-events-none absolute inset-0" aria-hidden="true"></div>
+      <div class="container-page relative grid gap-10 pt-12 pb-14 sm:pt-16 lg:grid-cols-[1fr_22rem] lg:items-end fade-up">
+        <div>
+          <nav aria-label="Breadcrumb" class="text-sm text-faint">
+            <a href="/paths" class="hover:text-ink">Career paths</a>
+            <span aria-hidden="true" class="mx-1.5">/</span>
+            <a href={`/paths#${pillar.id}`} class="hover:text-ink">{pillar.name}</a>
+            <span aria-hidden="true" class="mx-1.5">/</span>
+            <span class="text-muted">{path.role}</span>
+          </nav>
+          <div class="mt-6 flex items-center gap-3">
+            <span class="flex h-12 w-12 items-center justify-center rounded-2xl" style="color:var(--path-hue);background:color-mix(in srgb, var(--path-hue) 15%, transparent)">
+              <Icon name={path.icon} class="h-6 w-6" />
+            </span>
+            <span class="level-badge">{path.level}</span>
+          </div>
+          <h1 class="mt-5 max-w-3xl text-4xl sm:text-5xl font-extrabold tracking-[-0.035em] leading-[1.05]">{path.role}</h1>
+          <p class="mt-5 max-w-2xl text-lg text-muted leading-relaxed">{path.tagline}</p>
+        </div>
+
+        <aside class="card p-6">
+          <div class="flex items-baseline justify-between">
+            <span class="text-sm font-semibold text-muted">Your progress</span>
+            <span class="font-mono text-2xl font-extrabold" style="color:var(--path-hue)" data-progress-pct>0%</span>
+          </div>
+          <div class="progress-track mt-3"><div class="progress-fill" data-progress-bar></div></div>
+          <p class="mt-2 text-xs text-faint"><span data-progress-label>0 of {ready.length} done</span> · ready lessons</p>
+          {first && (
+            <a
+              href={first.href}
+              class="btn btn-path mt-5 w-full justify-center"
+              data-path-next
+              data-start-text="Start the path"
+              data-lesson-link
+              data-path={path.slug}
+              data-href={first.href}
+              data-title={first.title}
+            >
+              <span data-next-label class="truncate">Start the path</span> <span aria-hidden="true">&rarr;</span>
+            </a>
+          )}
+          <dl class="mt-5 grid grid-cols-3 gap-2 text-center text-sm">
+            <div class="rounded-xl border border-line bg-bg/60 py-2"><dt class="text-[11px] text-faint">Modules</dt><dd class="font-bold">{path.modules.length}</dd></div>
+            <div class="rounded-xl border border-line bg-bg/60 py-2"><dt class="text-[11px] text-faint">Lessons</dt><dd class="font-bold">{path.lessonCount}</dd></div>
+            <div class="rounded-xl border border-line bg-bg/60 py-2"><dt class="text-[11px] text-faint">Ready</dt><dd class="font-bold">{path.readyCount}</dd></div>
+          </dl>
+        </aside>
+      </div>
+    </section>
+
+    <div class="container-page grid gap-10 pt-12 lg:grid-cols-[1fr_18rem]">
+      <div>
+        <!-- ================= The role ================= -->
+        <section aria-labelledby="role-heading">
+          <h2 id="role-heading" class="text-xl font-extrabold tracking-tight">What {article} {path.role} does</h2>
+          <ul class="mt-5 grid gap-3 sm:grid-cols-2">
+            {path.responsibilities.map((r) => (
+              <li class="flex gap-3 text-sm text-muted leading-relaxed">
+                <svg viewBox="0 0 24 24" class="mt-0.5 h-4 w-4 shrink-0" style="color:var(--path-hue)" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5 9-10" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                {r}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <!-- ================= Curriculum ================= -->
+        <h2 class="mt-14 text-2xl font-extrabold tracking-tight">The curriculum</h2>
+        <p class="mt-2 text-sm text-muted">Everything the role needs, in a sensible order. Tick a lesson when you've finished it.</p>
+        <div class="mt-8 space-y-8">
+          {path.modules.map((m, mi) => (
+            <section aria-labelledby={`module-${mi}`}>
+              <p class="font-mono text-[11px] font-semibold uppercase tracking-[0.16em]" style="color:var(--path-hue)">Module {mi + 1}</p>
+              <h3 id={`module-${mi}`} class="mt-1 text-xl font-extrabold tracking-tight">{m.title}</h3>
+              <ol class="mt-4 border-l-2 border-line ml-4">
+                {m.lessons.map((l) => {
+                  n += 1;
+                  return l.href ? (
+                    <li class="lesson-row flex items-start gap-4 py-4 pl-6 -ml-4" data-lesson-row data-href={l.href}>
+                      <button type="button" class="check mt-0.5" data-lesson-toggle data-href={l.href} data-title={l.title} aria-pressed="false" aria-label={`Mark as done: ${l.title}`} title="Mark as done">
+                        <span class="num">{n}</span>
+                        <svg viewBox="0 0 24 24" class="tick h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                      </button>
+                      <div class="min-w-0 flex-1">
+                        <a href={l.href} class="lesson-link font-semibold hover:underline underline-offset-4" data-lesson-link data-path={path.slug} data-href={l.href} data-title={l.title}>{l.title}</a>
+                        <p class="mt-1 text-sm text-muted leading-relaxed">{l.summary}</p>
+                        <p class="mt-2 inline-flex items-center gap-1.5 text-xs text-faint">
+                          <Icon name={kindMeta[l.kind].icon} class="h-3.5 w-3.5" />
+                          {kindMeta[l.kind].label}
+                        </p>
+                      </div>
+                    </li>
+                  ) : (
+                    <li class="flex items-start gap-4 py-4 pl-6 -ml-4">
+                      <span class="check check-soon mt-0.5" aria-hidden="true">{n}</span>
+                      <div class="min-w-0 flex-1">
+                        <p class="flex flex-wrap items-center gap-2 font-semibold text-muted">
+                          {l.title}
+                          <span class="rounded-full border border-line px-2 py-px text-[10px] font-bold uppercase tracking-wider text-faint">Coming soon</span>
+                        </p>
+                        <p class="mt-1 text-sm text-faint leading-relaxed">{l.summary}</p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          ))}
+        </div>
+      </div>
+
+      <!-- ================= Sidebar ================= -->
+      <aside class="space-y-6 lg:sticky lg:top-24 lg:self-start">
+        <div class="card p-6">
+          <p class="text-xs font-semibold uppercase tracking-[0.15em] text-faint">Key skills</p>
+          <ul class="mt-3 flex flex-wrap gap-1.5">
+            {path.skills.map((s) => <li class="chip">{s}</li>)}
+          </ul>
+          <p class="mt-6 text-xs font-semibold uppercase tracking-[0.15em] text-faint">Tools you'll use</p>
+          <ul class="mt-3 flex flex-wrap gap-1.5">
+            {path.tools.map((s) => <li class="chip">{s}</li>)}
+          </ul>
+        </div>
+
+        <div class="card p-6">
+          <p class="text-xs font-semibold uppercase tracking-[0.15em] text-faint">Certifications that fit</p>
+          <ul class="mt-3 space-y-2 text-sm text-muted">
+            {path.certifications.map((c) => (
+              <li class="flex gap-2"><Icon name="tag" class="mt-0.5 h-3.5 w-3.5 shrink-0" style="color:var(--path-hue)" />{c}</li>
+            ))}
+          </ul>
+          <p class="mt-4 text-xs text-faint leading-relaxed">Exams change: check the vendor's site for the current version.</p>
+        </div>
+
+        {(from.length > 0 || next.length > 0) && (
+          <div class="card p-6">
+            {from.length > 0 && (
+              <>
+                <p class="text-xs font-semibold uppercase tracking-[0.15em] text-faint">Often comes after</p>
+                <ul class="mt-3 space-y-2.5 text-sm">
+                  {from.map((o) => (
+                    <li data-pillar={o.pillar}>
+                      <a href={`/paths/${o.slug}`} class="group flex items-center gap-3">
+                        <span class="flex h-8 w-8 items-center justify-center rounded-lg" style="color:var(--path-hue);background:color-mix(in srgb, var(--path-hue) 14%, transparent)"><Icon name={o.icon} class="h-4 w-4" /></span>
+                        <span class="font-semibold group-hover:underline underline-offset-4">{o.role}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {next.length > 0 && (
+              <>
+                <p class={`text-xs font-semibold uppercase tracking-[0.15em] text-faint ${from.length ? 'mt-6' : ''}`}>Where it can lead</p>
+                <ul class="mt-3 space-y-2.5 text-sm">
+                  {next.map((o) => (
+                    <li data-pillar={o.pillar}>
+                      <a href={`/paths/${o.slug}`} class="group flex items-center gap-3">
+                        <span class="flex h-8 w-8 items-center justify-center rounded-lg" style="color:var(--path-hue);background:color-mix(in srgb, var(--path-hue) 14%, transparent)"><Icon name={o.icon} class="h-4 w-4" /></span>
+                        <span class="font-semibold group-hover:underline underline-offset-4">{o.role}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        )}
+
+        <a href="/paths" class="block px-1 text-sm font-semibold text-accent">All career paths &rarr;</a>
+        <p class="px-1 text-xs text-faint leading-relaxed">Progress is saved in this browser only.</p>
+      </aside>
+    </div>
+  </div>
+</Layout>
+
+<style>
+  .path-hero {
+    background: radial-gradient(40rem 22rem at 90% 0%, color-mix(in srgb, var(--path-hue) 14%, transparent), transparent 70%);
+  }
+  .lesson-row { transition: background 0.15s; }
+  .lesson-row:hover { background: color-mix(in srgb, var(--path-hue) 5%, transparent); }
+  .check {
+    display: flex; height: 2rem; width: 2rem; flex-shrink: 0; align-items: center; justify-content: center;
+    border-radius: 999px; border: 2px solid var(--color-line); font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+    color: var(--color-muted); cursor: pointer; transition: background 0.2s, border-color 0.2s, color 0.2s;
+  }
+  .check:hover { border-color: var(--path-hue); color: var(--path-hue); }
+  .check-soon, .check-soon:hover { border-style: dashed; border-color: var(--color-line); color: var(--color-faint); cursor: default; }
+  .check .tick { display: none; }
+  :global(.lesson-row.is-done) .check { background: var(--path-hue); border-color: var(--path-hue); color: var(--color-bg); }
+  :global(.lesson-row.is-done) .check .num { display: none; }
+  :global(.lesson-row.is-done) .check .tick { display: block; }
+  :global(.lesson-row.is-done) .lesson-link { color: var(--color-muted); }
+</style>
+
+<script>
+  import { wireProgress } from '../../../utils/progress';
+  wireProgress();
+</script>

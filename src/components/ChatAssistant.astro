@@ -32,7 +32,7 @@ const suggestions = ['What is RPO?', 'Azure equivalent of S3', 'How does OAuth 2
     <header class="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
       <div>
         <p class="font-bold">Ask learnwithbhanu</p>
-        <p class="mt-0.5 text-xs text-muted">Answers from this site's Topics &amp; Materials</p>
+        <p class="mt-0.5 text-xs text-muted">Answers from this site's lessons &amp; tool guides</p>
       </div>
       <button type="button" data-chat-close class="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-muted hover:text-ink" aria-label="Close assistant">
         <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6l12 12" stroke-linecap="round" /></svg>
@@ -280,11 +280,6 @@ const suggestions = ['What is RPO?', 'Azure equivalent of S3', 'How does OAuth 2
       const ol = el('ol', 'mt-1.5 list-decimal space-y-1 pl-5');
       d.steps.forEach((s) => ol.append(el('li', '', s)));
       box.append(ol);
-    }
-    if (d.analogy) {
-      const p = el('p', 'mt-2');
-      p.append(el('span', 'font-semibold text-accent', 'Think of it as: '), document.createTextNode(d.analogy));
-      box.append(p);
     }
     if (d.example) {
       const p = el('p', 'mt-1');

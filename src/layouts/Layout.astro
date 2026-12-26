@@ -3,14 +3,17 @@ import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import ChatAssistant from '../components/ChatAssistant.astro';
+import LessonBar from '../components/LessonBar.astro';
 import { site } from '../data/site';
 
 interface Props {
   title?: string;
   description?: string;
+  /** Keep the page out of search results. */
+  noindex?: boolean;
 }
 
-const { title, description = site.description } = Astro.props;
+const { title, description = site.description, noindex = false } = Astro.props;
 const fullTitle = title ? `${title} | ${site.name}` : `${site.name} · ${site.tagline}`;
 ---
 
@@ -21,6 +24,7 @@ const fullTitle = title ? `${title} | ${site.name}` : `${site.name} · ${site.ta
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta name="author" content={site.author} />
+    {noindex && <meta name="robots" content="noindex" />}
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
@@ -45,6 +49,7 @@ const fullTitle = title ? `${title} | ${site.name}` : `${site.name} · ${site.ta
       <slot />
     </main>
     <Footer />
+    <LessonBar />
     <ChatAssistant />
   </body>
 </html>

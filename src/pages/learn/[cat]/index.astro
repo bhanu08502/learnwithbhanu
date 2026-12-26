@@ -1,0 +1,23 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import LessonArticle from '../../../components/LessonArticle.astro';
+import TopicPlayer from '../../../components/TopicPlayer.astro';
+import { topicCategories } from '../../../data/topics';
+
+export function getStaticPaths() {
+  return topicCategories.map((category) => ({ params: { cat: category.slug }, props: { category } }));
+}
+const { category } = Astro.props;
+---
+
+<Layout title={category.label} description={category.intro}>
+  <div class="container-page pt-12 pb-20 fade-up">
+    <nav aria-label="Breadcrumb" class="mx-auto max-w-3xl text-sm text-faint">
+      <a href="/paths" class="hover:text-ink">Career paths</a><span aria-hidden="true" class="mx-1.5">/</span>
+      <span class="text-muted">Lesson</span>
+    </nav>
+    <h1 class="mx-auto mt-4 mb-8 max-w-3xl text-4xl font-extrabold tracking-[-0.03em] sm:text-5xl">{category.label}</h1>
+    <LessonArticle category={category} items={category.items} full />
+  </div>
+  <TopicPlayer categories={topicCategories} />
+</Layout>
