@@ -1,12 +1,12 @@
 export const site = {
   name: 'learnwithbhanu',
-  tagline: 'DevOps, Cloud & AI, explained simply',
+  tagline: 'Learn Cloud, DevOps, DevSecOps & AI',
   url: 'https://bhanu.is-a.dev',
   author: 'Bhanu',
   role: 'Cloud Architect',
   company: 'Siemens',
   description:
-    'Learn DevOps, cloud, Kubernetes, MLOps, and AIOps in plain language: concepts with diagrams and short videos, architecture patterns, and hands-on tool references. By Bhanu, Cloud Architect.',
+    'A free learning platform for Cloud, DevOps, DevSecOps and AI engineering: guided learning paths, plain-language lessons with diagrams and short videos, architecture patterns and hands-on tool guides. By Bhanu, Cloud Architect.',
   email: 'bhanu08502@gmail.com',
   github: 'https://github.com/bhanu08502',
   linkedin: 'https://www.linkedin.com/in/kalijavedubhanu',

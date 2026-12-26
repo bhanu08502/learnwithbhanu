@@ -2,6 +2,7 @@
 import Icon from './Icon.astro';
 import Logo from './Logo.astro';
 import { site } from '../data/site';
+import { careerPaths } from '../data/paths';
 
 const year = new Date().getFullYear();
 
@@ -11,21 +12,33 @@ const socials = [
   { name: 'Email', href: `mailto:${site.email}`, icon: 'mail' },
 ];
 
+const paths = careerPaths.map((p) => ({ href: `/paths/${p.slug}`, label: p.role }));
+
 const links = [
+  { href: '/paths', label: 'All career paths' },
   { href: '/topics', label: 'Topics' },
   { href: '/architectures', label: 'Architectures' },
-  { href: '/materials', label: 'Materials' },
+  { href: '/materials', label: 'Tool guides' },
   { href: '/about', label: 'About the author' },
 ];
 ---
 
 <footer class="border-t border-line mt-24">
-  <div class="container-page py-12 grid gap-10 md:grid-cols-[1.5fr_1fr_1fr]">
+  <div class="container-page py-12 grid gap-10 sm:grid-cols-2 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
     <div>
       <Logo />
       <p class="mt-4 max-w-sm text-sm text-muted leading-relaxed">
-        Free, plain-language lessons on DevOps, cloud, MLOps, and AIOps: concepts, architecture patterns, and tool references from 12+ years of building cloud platforms.
+        A free learning platform for Cloud, DevOps, DevSecOps and AI engineering: role-based career paths, plain-language lessons and hands-on tool guides, from 12+ years of building cloud platforms.
       </p>
+    </div>
+
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.15em] text-faint">Career paths</p>
+      <ul class="mt-4 space-y-2.5 text-sm">
+        {paths.map((l) => (
+          <li><a href={l.href} class="text-muted hover:text-ink transition-colors">{l.label}</a></li>
+        ))}
+      </ul>
     </div>
 
     <div>
@@ -60,7 +73,7 @@ const links = [
   <div class="border-t border-line">
     <div class="container-page py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-faint">
       <p>&copy; {year} {site.name}. All rights reserved.</p>
-      <p class="font-mono">DevOps &middot; Cloud &middot; MLOps &middot; AIOps</p>
+      <p class="font-mono">Cloud &middot; DevOps &middot; DevSecOps &middot; AI</p>
     </div>
   </div>
 </footer>

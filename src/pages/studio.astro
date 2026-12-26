@@ -1,0 +1,167 @@
+---
+/**
+ * Recording studio: every video script in one place, ready to read on camera.
+ * Not linked from the menus and kept out of search results.
+ */
+import Layout from '../layouts/Layout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { topicCategories } from '../data/topics';
+import { topicScripts } from '../data/topicScripts';
+import { recordedVideos } from '../data/recordedVideos';
+import { speakSeconds, clock } from '../utils/topicVideo';
+import { cardId } from '../utils/slug';
+
+const groups = topicCategories
+  .map((cat) => ({
+    label: cat.label,
+    items: cat.items
+      .filter((item) => topicScripts[item.name])
+      .map((item) => {
+        const sc = topicScripts[item.name];
+        const lines = [sc.hook, ...sc.say, sc.wrap];
+        return {
+          name: item.name,
+          lines,
+          secs: speakSeconds(lines.join(' ')),
+          recorded: !!recordedVideos[item.name],
+          watch: `/topics?tab=${cat.slug}&watch=${cardId(cat.slug, item.name)}`,
+        };
+      }),
+  }))
+  .filter((g) => g.items.length);
+
+const total = groups.reduce((n, g) => n + g.items.length, 0);
+const done = groups.reduce((n, g) => n + g.items.filter((i) => i.recorded).length, 0);
+---
+
+<Layout title="Recording studio" description="Video scripts for recording." noindex>
+  <PageHeader
+    eyebrow="Recording studio"
+    title="Your video scripts"
+    description="Every script, written to be read out loud. Record one, upload it to YouTube, and add its ID to src/data/recordedVideos.ts. Your video then replaces the animated one on the site."
+  >
+    <p class="mt-6 font-mono text-sm text-faint">{done} of {total} recorded</p>
+  </PageHeader>
+
+  <div class="container-page py-10">
+    <div class="card p-6">
+      <h2 class="text-lg font-bold">Recording tips</h2>
+      <ul class="mt-3 grid gap-2 text-sm text-muted leading-relaxed sm:grid-cols-2">
+        <li><span class="text-accent">→</span> Talk like you're explaining it to a friend. Going off-script is fine, and often better.</li>
+        <li><span class="text-accent">→</span> Easy visuals: screen-record the animated video and step through it as you talk.</li>
+        <li><span class="text-accent">→</span> Each paragraph matches one scene of the animated video.</li>
+        <li><span class="text-accent">→</span> Use <b class="text-ink">Teleprompter</b> for big, scrolling text. Space starts and stops, ↑ ↓ change the speed.</li>
+      </ul>
+    </div>
+
+    {groups.map((g) => (
+      <section class="mt-10">
+        <h2 class="text-2xl font-extrabold tracking-tight">{g.label}</h2>
+        <ul class="mt-4 grid gap-3">
+          {g.items.map((it) => (
+            <li>
+              <details class="script card">
+                <summary class="flex cursor-pointer list-none flex-wrap items-center gap-3 px-5 py-4">
+                  <span class="font-bold">{it.name}</span>
+                  <span class="font-mono text-xs text-faint">about {clock(it.secs)}</span>
+                  {it.recorded
+                    ? <span class="rounded-full bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent">Recorded</span>
+                    : <span class="rounded-full border border-line px-2 py-0.5 text-xs text-faint">Not recorded</span>}
+                  <span class="chev ml-auto text-faint transition-transform" aria-hidden="true">&#9662;</span>
+                </summary>
+                <div class="border-t border-line px-5 pb-5 pt-4">
+                  <div data-script class="space-y-3 text-lg leading-relaxed">
+                    {it.lines.map((line) => <p>{line}</p>)}
+                  </div>
+                  <div class="mt-5 flex flex-wrap gap-2">
+                    <button type="button" data-prompter class="btn btn-primary !px-3 !py-1.5 text-sm">Teleprompter</button>
+                    <button type="button" data-copy class="btn btn-ghost !px-3 !py-1.5 text-sm">Copy script</button>
+                    <a href={it.watch} class="btn btn-ghost !px-3 !py-1.5 text-sm">Watch animated version</a>
+                  </div>
+                </div>
+              </details>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+
+  <dialog data-tp class="m-0 h-full max-h-none w-full max-w-none bg-black p-0 text-white backdrop:bg-black">
+    <div data-tp-scroll class="h-full overflow-y-auto px-[8vw] py-[40vh]">
+      <div data-tp-text class="mx-auto max-w-4xl space-y-[1.2em] text-[clamp(1.75rem,4.5vw,3.5rem)] font-semibold leading-snug"></div>
+    </div>
+    <div class="fixed inset-x-0 top-[38vh] h-[3px] bg-white/10" aria-hidden="true"></div>
+    <div class="fixed bottom-4 right-4 flex items-center gap-2 text-sm">
+      <span data-tp-speed class="rounded bg-white/10 px-2 py-1 font-mono"></span>
+      <button type="button" data-tp-play class="rounded bg-white/15 px-3 py-1.5 font-semibold">Start</button>
+      <button type="button" data-tp-close class="rounded bg-white/15 px-3 py-1.5 font-semibold">Close</button>
+    </div>
+  </dialog>
+</Layout>
+
+<style>
+  .script summary::-webkit-details-marker { display: none; }
+  .script[open] .chev { transform: rotate(180deg); }
+</style>
+
+<script>
+  const tp = document.querySelector<HTMLDialogElement>('[data-tp]')!;
+  const scroller = tp.querySelector<HTMLElement>('[data-tp-scroll]')!;
+  const text = tp.querySelector<HTMLElement>('[data-tp-text]')!;
+  const playBtn = tp.querySelector<HTMLButtonElement>('[data-tp-play]')!;
+  const speedEl = tp.querySelector<HTMLElement>('[data-tp-speed]')!;
+  let speed = Number(localStorage.getItem('tp-speed') ?? 40); // pixels a second
+  let running = false;
+  let last = 0;
+  let pos = 0;
+
+  const showSpeed = () => (speedEl.textContent = `speed ${speed}`);
+  const setRunning = (on: boolean) => {
+    running = on;
+    playBtn.textContent = on ? 'Pause' : 'Start';
+    if (on) {
+      pos = scroller.scrollTop;
+      last = performance.now();
+      requestAnimationFrame(step);
+    }
+  };
+  function step(now: number) {
+    if (!running) return;
+    pos += ((now - last) / 1000) * speed;
+    last = now;
+    scroller.scrollTop = pos;
+    if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1) return setRunning(false);
+    requestAnimationFrame(step);
+  }
+
+  document.addEventListener('click', async (e) => {
+    const t = e.target as HTMLElement;
+    const box = t.closest('details')?.querySelector<HTMLElement>('[data-script]');
+    if (t.closest('[data-copy]') && box) {
+      const b = t.closest<HTMLButtonElement>('[data-copy]')!;
+      const lines = [...box.querySelectorAll('p')].map((p) => p.textContent).join('\n\n');
+      try { await navigator.clipboard.writeText(lines); b.textContent = 'Copied'; } catch { b.textContent = 'Press Ctrl+C'; }
+      setTimeout(() => (b.textContent = 'Copy script'), 1500);
+    }
+    if (t.closest('[data-prompter]') && box) {
+      text.replaceChildren(...[...box.querySelectorAll('p')].map((p) => p.cloneNode(true)));
+      tp.showModal();
+      scroller.scrollTop = 0;
+      showSpeed();
+      setRunning(false);
+    }
+  });
+  playBtn.addEventListener('click', () => setRunning(!running));
+  tp.querySelector('[data-tp-close]')!.addEventListener('click', () => tp.close());
+  tp.addEventListener('close', () => setRunning(false));
+  tp.addEventListener('keydown', (e) => {
+    if (e.key === ' ') { e.preventDefault(); setRunning(!running); }
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      speed = Math.max(10, Math.min(200, speed + (e.key === 'ArrowUp' ? 5 : -5)));
+      localStorage.setItem('tp-speed', String(speed));
+      showSpeed();
+    }
+  });
+</script>

@@ -30,7 +30,17 @@ const { tabs, label } = Astro.props;
     });
   }
 
-  tabs.forEach((tab) => tab.addEventListener('click', () => select(tab)));
+  tabs.forEach((tab) =>
+    tab.addEventListener('click', () => {
+      select(tab);
+      // Keep the open tab in the address bar, so it can be shared and the lesson bar can follow it.
+      const url = new URL(location.href);
+      url.searchParams.set('tab', tab.dataset.tab!);
+      url.hash = '';
+      history.replaceState(history.state, '', url);
+      dispatchEvent(new CustomEvent('lwb-tabchange'));
+    })
+  );
 
   // Deep links: ?tab=<value>#<element-id> opens the tab and scrolls to the element.
   const wanted = new URLSearchParams(location.search).get('tab');
