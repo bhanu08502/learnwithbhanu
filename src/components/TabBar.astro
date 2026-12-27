@@ -33,12 +33,11 @@ const { tabs, label } = Astro.props;
   tabs.forEach((tab) =>
     tab.addEventListener('click', () => {
       select(tab);
-      // Keep the open tab in the address bar, so it can be shared and the lesson bar can follow it.
+      // Keep the open tab in the address bar, so it can be shared.
       const url = new URL(location.href);
       url.searchParams.set('tab', tab.dataset.tab!);
       url.hash = '';
       history.replaceState(history.state, '', url);
-      dispatchEvent(new CustomEvent('lwb-tabchange'));
     })
   );
 

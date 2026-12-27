@@ -24,7 +24,6 @@ const topics = categories.flatMap((cat) =>
     .filter((item) => topicVideos[item.name])
     .map((item) => ({
       id: cardId(cat.slug, item.name),
-      tab: cat.slug,
       category: cat.label,
       name: item.name,
       steps: item.steps,
@@ -247,7 +246,7 @@ const topics = categories.flatMap((cat) =>
   import type { TopicScript } from '../data/topicScripts';
 
   type Topic = {
-    id: string; tab: string; category: string; name: string; steps: string[]; desc: string; analogy: string; example: string;
+    id: string; category: string; name: string; steps: string[]; desc: string; analogy: string; example: string;
     video: TopicVideo; script?: TopicScript; recorded?: string;
   };
   type Scene =
@@ -705,7 +704,6 @@ const topics = categories.flatMap((cat) =>
         if (!dialog!.open) dialog!.showModal();
         const url = new URL(location.href);
         url.searchParams.set('watch', id);
-        url.searchParams.set('tab', t.tab);
         history.replaceState(null, '', url);
         q<HTMLButtonElement>('[data-close]').focus();
         return;
@@ -725,7 +723,6 @@ const topics = categories.flatMap((cat) =>
       if (!dialog!.open) dialog!.showModal();
       const url = new URL(location.href);
       url.searchParams.set('watch', id);
-      url.searchParams.set('tab', t.tab);
       history.replaceState(null, '', url);
       go(0, true);
       q<HTMLButtonElement>('[data-toggle]').focus();
@@ -783,7 +780,7 @@ const topics = categories.flatMap((cat) =>
     synth?.getVoices(); // starts loading the voice list early in Chrome
     setVoice(voice);
 
-    // Deep link: /topics?watch=<topic id>
+    // Deep link: ?watch=<topic id>
     const wanted = new URLSearchParams(location.search).get('watch');
     if (wanted) open(wanted);
   }

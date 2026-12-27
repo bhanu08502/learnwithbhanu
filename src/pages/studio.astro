@@ -5,6 +5,7 @@
  */
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/PageHeader.astro';
+import { lessonHref } from '../data/library';
 import { topicCategories } from '../data/topics';
 import { topicScripts } from '../data/topicScripts';
 import { recordedVideos } from '../data/recordedVideos';
@@ -24,7 +25,7 @@ const groups = topicCategories
           lines,
           secs: speakSeconds(lines.join(' ')),
           recorded: !!recordedVideos[item.name],
-          watch: `/topics?tab=${cat.slug}&watch=${cardId(cat.slug, item.name)}`,
+          watch: `${lessonHref(cat.slug, item.name)}?watch=${cardId(cat.slug, item.name)}`,
         };
       }),
   }))

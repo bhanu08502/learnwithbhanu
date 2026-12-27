@@ -3,7 +3,7 @@ import { topicCategories } from '../data/topics';
 import { categories } from '../data/materials';
 import { allArchitectures } from '../data/architectures';
 import { site, about } from '../data/site';
-import { cardId } from '../utils/slug';
+import { lessonHref } from '../data/library';
 
 /**
  * Search index for the on-site assistant. Built once at build time and
@@ -22,7 +22,7 @@ const docs = [
       steps: item.steps,
       analogy: item.analogy,
       example: item.example,
-      url: `/topics?tab=${cat.slug}#${cardId(cat.slug, item.name)}`,
+      url: lessonHref(cat.slug, item.name),
     }))
   ),
   ...allArchitectures.map((a) => ({

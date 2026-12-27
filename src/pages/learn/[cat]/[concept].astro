@@ -1,30 +1,94 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
-import LessonArticle from '../../../components/LessonArticle.astro';
 import TopicPlayer from '../../../components/TopicPlayer.astro';
-import { topicCategories } from '../../../data/topics';
-import { slugify } from '../../../utils/slug';
+import { lessons, topics } from '../../../data/library';
+import { topicScripts } from '../../../data/topicScripts';
+import { cardId, slugify } from '../../../utils/slug';
+import { written } from '../../../utils/topicVideo';
 
 export function getStaticPaths() {
-  return topicCategories.flatMap((category) =>
-    category.items.map((item) => ({ params: { cat: category.slug, concept: slugify(item.name) }, props: { category, item } }))
-  );
+  return lessons.map((lesson, i) => ({
+    params: { cat: lesson.category.slug, concept: slugify(lesson.item.name) },
+    props: { lesson, prev: lessons[i - 1], next: lessons[i + 1] },
+  }));
 }
-const { category, item } = Astro.props;
+const { lesson, prev, next } = Astro.props;
+const { item, category } = lesson;
+const topic = topics.find((t) => t.category === category)!;
+const number = topic.lessons.findIndex((l) => l.item === item) + 1;
+const takeaway = topicScripts[item.name]?.wrap;
 ---
 
 <Layout title={`${item.name} · ${category.label}`} description={item.desc}>
-  <div class="container-page pt-12 pb-20 fade-up">
-    <nav aria-label="Breadcrumb" class="mx-auto max-w-3xl text-sm text-faint">
-      <a href="/paths" class="hover:text-ink">Career paths</a><span aria-hidden="true" class="mx-1.5">/</span>
-      <a href={`/learn/${category.slug}`} class="hover:text-ink">{category.label}</a>
+  <div class="container-page pt-10 fade-up">
+    <nav aria-label="Breadcrumb" class="text-sm text-faint">
+      <a href="/topics" class="hover:text-ink">Topics</a><span aria-hidden="true" class="mx-1.5">/</span><a href={topic.href} class="hover:text-ink">{category.label}</a>
     </nav>
-    <div class="mx-auto mt-4 max-w-3xl">
-      <LessonArticle category={category} items={[item]} />
-      <p class="mt-12 border-t border-line pt-6 text-sm text-muted">
-        More in this topic: <a href={`/learn/${category.slug}`} class="font-semibold text-accent">all of {category.label} &rarr;</a>
-      </p>
+
+    <div class="mt-4 grid gap-12 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_17rem]">
+      <article class="min-w-0">
+        <h1 class="text-4xl font-extrabold tracking-[-0.03em] sm:text-5xl">{item.name}</h1>
+        <p class="mt-2 text-sm text-faint">Lesson {number} of {topic.lessons.length}</p>
+
+        <button type="button" data-watch={cardId(category.slug, item.name)} class="poster group mt-6 block w-full overflow-hidden rounded-2xl border border-line text-left" aria-label={`Play the video: ${item.name}`}>
+          <span class="poster-bg relative flex aspect-video w-full items-center justify-center">
+            <span class="flex h-20 w-20 items-center justify-center rounded-full bg-accent text-accent-ink shadow-xl transition-transform group-hover:scale-110"><svg viewBox="0 0 24 24" class="ml-1 h-9 w-9" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg></span>
+            <span class="absolute inset-x-5 bottom-4 flex items-end justify-between gap-4 font-bold sm:text-lg"><span>Watch the lesson</span><span class="font-mono text-sm font-medium text-muted">{lesson.length}</span></span>
+          </span>
+        </button>
+
+        <div class="max-w-[42rem]">
+          <p class="mt-8 text-xl leading-relaxed">{item.desc}</p>
+
+          <h2 class="mt-12 text-2xl font-extrabold tracking-tight">How it works</h2>
+          <ol class="mt-5 space-y-4">
+            {item.steps.map((step, i) => (
+              <li class="flex gap-4 leading-relaxed text-muted"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/10 font-mono text-sm font-semibold text-accent">{i + 1}</span><span class="pt-0.5">{step}</span></li>
+            ))}
+          </ol>
+
+          <h2 class="mt-12 text-2xl font-extrabold tracking-tight">Picture it like this</h2>
+          <p class="mt-3 leading-relaxed text-muted">{item.analogy}</p>
+
+          <h2 class="mt-12 text-2xl font-extrabold tracking-tight">Where you&rsquo;ll meet it</h2>
+          <p class="mt-3 leading-relaxed text-muted">{item.example}</p>
+
+          {takeaway && <p class="mt-12 rounded-2xl bg-accent/10 p-6 text-lg font-semibold leading-relaxed">{written(takeaway)}</p>}
+        </div>
+
+        <nav aria-label="Previous and next lesson" class="mt-12 grid gap-4 sm:grid-cols-2">
+          {prev ? <a href={prev.href} rel="prev" class="card p-5"><span class="block text-sm text-faint">&larr; Previous{prev.category !== category && ` · ${prev.category.label}`}</span><span class="mt-1 block font-bold">{prev.item.name}</span></a> : <span class="hidden sm:block"></span>}
+          {next && <a href={next.href} rel="next" class="card p-5 sm:text-right"><span class="block text-sm text-faint">Next{next.category !== category && ` · ${next.category.label}`} &rarr;</span><span class="mt-1 block font-bold">{next.item.name}</span></a>}
+        </nav>
+      </article>
+
+      <aside class="lg:sticky lg:top-24 lg:self-start">
+        <h2 class="font-bold"><a href={topic.href} class="hover:text-accent">{category.label}</a></h2>
+        <ol data-lesson-list class="mt-3 border-l border-line lg:max-h-[calc(100vh-11rem)] lg:overflow-y-auto">
+          {topic.lessons.map((l) => (
+            <li><a href={l.href} aria-current={l === lesson ? 'page' : undefined} class="-ml-px block border-l-2 border-transparent py-2 pl-4 pr-2 text-sm text-muted hover:text-ink aria-[current=page]:border-accent aria-[current=page]:font-bold aria-[current=page]:text-ink">{l.item.name}</a></li>
+          ))}
+        </ol>
+      </aside>
     </div>
   </div>
-  <TopicPlayer categories={topicCategories} />
+  <TopicPlayer categories={[{ ...category, items: [item] }]} />
 </Layout>
+
+<style>
+  .poster-bg {
+    background:
+      radial-gradient(30rem 16rem at 80% 0%, color-mix(in srgb, var(--color-accent) 22%, transparent), transparent 70%),
+      linear-gradient(var(--color-line) 1px, transparent 1px) 0 0 / 32px 32px,
+      linear-gradient(90deg, var(--color-line) 1px, transparent 1px) 0 0 / 32px 32px,
+      var(--color-surface);
+  }
+  .poster:hover { border-color: var(--color-accent); }
+</style>
+
+<script>
+  // In a long topic, keep the current lesson in view in the side list.
+  const list = document.querySelector<HTMLElement>('[data-lesson-list]');
+  const here = list?.querySelector<HTMLElement>('[aria-current]');
+  if (list && here && list.scrollHeight > list.clientHeight) list.scrollTop = here.offsetTop - list.offsetTop - list.clientHeight / 2;
+</script>
