@@ -5,10 +5,10 @@ import TechLogo from '../components/TechLogo.astro';
 import TopicPlayer from '../components/TopicPlayer.astro';
 import { site } from '../data/site';
 import { topicCategories } from '../data/topics';
+import { lessonHref } from '../data/library';
 import { topicVideos } from '../data/topicVideos';
 import { architectureCategories, allArchitectures } from '../data/architectures';
 import { categories } from '../data/materials';
-import { careerPaths, pillars } from '../data/paths';
 import { videoSeconds } from '../utils/topicVideo';
 import { topicScripts } from '../data/topicScripts';
 import { cardId } from '../utils/slug';
@@ -19,11 +19,11 @@ const tools = categories.flatMap((c) => c.tools);
 
 /* ---------- search index (built at build time, filtered in the browser) ---------- */
 const searchIndex = [
-  ...careerPaths.map((p) => ({ n: `${p.role} career path`, g: `Career path · ${p.level}`, k: 'p', u: `/paths/${p.slug}` })),
   ...topicCategories.flatMap((c) =>
-    c.items.map((i) => ({ n: i.name, g: `Topic · ${c.label}`, k: 't', u: `/learn/${c.slug}#${cardId(c.slug, i.name)}` }))
+    c.items.map((i) => ({ n: i.name, g: `Topic · ${c.label}`, k: 't', u: lessonHref(c.slug, i.name) }))
   ),
   ...allArchitectures.map((a) => ({ n: a.name, g: `Architecture · ${a.category.label}`, k: 'a', u: `/architectures/${a.slug}` })),
+  { n: 'DevOps tools', g: 'All tool guides', k: 'm', u: '/materials' },
   ...tools.map((t) => ({ n: t.name, g: 'Tool guide', k: 'm', u: `/materials/${t.slug}` })),
 ];
 const popular = ['Kubernetes', 'Terraform', 'SBOM', 'Policy as Code', 'RAG', 'MLOps'];
@@ -73,14 +73,18 @@ const lessonSteps = [
 
 const faqs = [
   { q: 'Is it free?', a: 'Yes. Everything here is free, with no sign-up and no paywall.' },
-  { q: 'Which role should I start with?', a: 'New to all of this? Start with Cloud Engineer or DevOps Engineer: both begin from the basics. Each career path page shows which roles it usually follows and where it can lead.' },
+  { q: 'Where should I start?', a: 'New to all of this? Open Topics and begin with Cloud Fundamentals, Linux and Networking Basics. Most other topics build on those three.' },
   { q: 'Who is it for?', a: 'Developers moving into cloud, DevOps or security, engineers preparing for interviews or certifications, and anyone who wants the “why” behind the tools.' },
-  { q: 'Do I have to follow the order?', a: 'No. Paths are a suggested order, but every lesson stands on its own. Skip what you know and tick it off.' },
-  { q: 'What does “coming soon” mean?', a: 'Each career path lists everything the role needs, not just what is on the site today. Lessons marked coming soon are on the way.' },
-  { q: 'How is my progress saved?', a: 'In your browser only. Tick lessons on a path page, or use the bar at the bottom of a lesson. Nothing is sent anywhere.' },
+  { q: 'Do I have to follow an order?', a: 'No. Every lesson stands on its own, so start with whatever you need today.' },
 ];
 
-const pillarGroups = pillars.map((p) => ({ ...p, roles: careerPaths.filter((c) => c.pillar === p.id) }));
+/* the four subjects in the headline */
+const pillars = [
+  { id: 'cloud', name: 'Cloud' },
+  { id: 'devops', name: 'DevOps' },
+  { id: 'devsecops', name: 'DevSecOps' },
+  { id: 'ai', name: 'AI' },
+];
 ---
 
 <Layout>
@@ -91,11 +95,7 @@ const pillarGroups = pillars.map((p) => ({ ...p, roles: careerPaths.filter((c) =
 
     <div class="container-page relative pt-14 pb-16 sm:pt-20 sm:pb-20">
       <div class="fade-up">
-        <a href="/paths/devsecops-engineer" class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-xs font-semibold text-muted hover:text-ink transition-colors">
-          <span class="rounded-full bg-accent px-1.5 py-px text-[10px] font-bold uppercase tracking-wider text-accent-ink">New</span>
-          New: DevSecOps Engineer career path &rarr;
-        </a>
-        <h1 class="mt-6 max-w-4xl text-5xl sm:text-6xl font-extrabold tracking-[-0.04em] leading-[1.03]">
+        <h1 class="max-w-4xl text-5xl sm:text-6xl font-extrabold tracking-[-0.04em] leading-[1.03]">
           Learn{' '}
           {pillars.map((p, i) => (
             <>
@@ -105,19 +105,17 @@ const pillarGroups = pillars.map((p) => ({ ...p, roles: careerPaths.filter((c) =
           <br class="hidden sm:block" />{' '}one lesson at a time.
         </h1>
         <p class="mt-6 max-w-2xl text-lg text-muted leading-relaxed">
-          Career paths for {careerPaths.length} roles, from Cloud Engineer to AI Engineer. Each one starts from what the job really involves, then teaches it step by step. Plain-language lessons, short animated videos and hands-on commands. Free, no sign-up.
+          {topicCount} concepts explained in plain language, with short animated videos, real architectures and hands-on commands. Free, no sign-up.
         </p>
 
         <div class="mt-8 flex flex-wrap items-center gap-3">
-          <a href="#paths" class="btn btn-primary !px-6 !py-3.5 text-base">Find your role <span aria-hidden="true">&darr;</span></a>
-          <a href="#" data-continue hidden data-lesson-link class="btn btn-ghost !px-6 !py-3.5 text-base max-w-full">
-            <span class="truncate">Continue: <span data-continue-title></span></span> <span aria-hidden="true">&rarr;</span>
-          </a>
+          <a href="/topics" class="btn btn-primary !px-6 !py-3.5 text-base">Browse topics <span aria-hidden="true">&rarr;</span></a>
+          <a href="/architectures" class="btn btn-ghost !px-6 !py-3.5 text-base">See architectures</a>
         </div>
 
         <!-- search -->
         <div class="relative mt-8 max-w-xl" data-search>
-          <label for="home-search" class="sr-only">Search career paths, topics, architectures and tools</label>
+          <label for="home-search" class="sr-only">Search topics, architectures and tools</label>
           <div class="search-box flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3.5 shadow-lg shadow-black/20">
             <svg class="h-5 w-5 shrink-0 text-faint" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" stroke-linecap="round" />
@@ -153,55 +151,12 @@ const pillarGroups = pillars.map((p) => ({ ...p, roles: careerPaths.filter((c) =
         </div>
 
         <p class="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
-          <span><strong class="text-ink">{careerPaths.length}</strong> career paths</span>
           <span><strong class="text-ink">{topicCount}</strong> concepts</span>
           <span><strong class="text-ink">{Object.keys(topicVideos).length}</strong> videos</span>
           <span><strong class="text-ink">{archCount}</strong> architectures</span>
           <span><strong class="text-ink">{tools.length}</strong> tool guides</span>
         </p>
       </div>
-    </div>
-  </section>
-
-  <!-- ================= Career paths ================= -->
-  <section id="paths" class="container-page pt-20 scroll-mt-20">
-    <div class="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <p class="eyebrow">Career paths</p>
-        <h2 class="mt-4 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em]">Pick the role you want</h2>
-        <p class="mt-3 max-w-2xl text-muted">Each path covers what the role does day to day, the skills and certifications it needs, and the lessons to get there, in order.</p>
-      </div>
-      <a href="/paths" class="text-sm font-semibold text-accent">Compare all roles &rarr;</a>
-    </div>
-    <div class="mt-10 grid gap-5 md:grid-cols-2">
-      {pillarGroups.map((g) => (
-        <section class="pillar-panel card flex flex-col p-5" data-pillar={g.id} aria-labelledby={`pillar-${g.id}`}>
-          <h3 id={`pillar-${g.id}`} class="text-lg font-extrabold tracking-tight" style="color:var(--path-hue)">{g.name}</h3>
-          <p class="mt-1 text-sm text-muted leading-relaxed">{g.blurb}</p>
-          <ul class="mt-4 space-y-2.5">
-            {g.roles.map((r) => (
-              <li>
-                <a
-                  href={`/paths/${r.slug}`}
-                  class="role-row group block rounded-xl border border-line bg-bg/50 p-3.5"
-                  data-path-progress
-                  data-lessons={JSON.stringify(r.modules.flatMap((m) => m.lessons.filter((l) => l.href).map((l) => ({ href: l.href, title: l.title }))))}
-                >
-                  <span class="flex items-center gap-3">
-                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg" style="color:var(--path-hue);background:color-mix(in srgb, var(--path-hue) 14%, transparent)"><Icon name={r.icon} class="h-4 w-4" /></span>
-                    <span class="min-w-0 flex-1">
-                      <span class="block font-bold group-hover:underline underline-offset-4">{r.role}</span>
-                      <span class="block text-xs text-faint">{r.level} · {r.lessonCount} lessons</span>
-                    </span>
-                    <span aria-hidden="true" class="text-faint transition-transform group-hover:translate-x-0.5">&rarr;</span>
-                  </span>
-                  <span class="progress-track mt-3 block !h-1"><span class="progress-fill block" data-progress-bar></span></span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
     </div>
   </section>
 
@@ -466,11 +421,8 @@ const pillarGroups = pillars.map((p) => ({ ...p, roles: careerPaths.filter((c) =
     background: linear-gradient(110deg, color-mix(in srgb, var(--hue-topics) 10%, transparent), transparent 45%, color-mix(in srgb, var(--hue-arch) 10%, transparent));
   }
 
-  /* the four pillars in the headline and role picker */
+  /* the four subjects in the headline */
   .pillar { color: var(--path-hue); }
-  .pillar-panel { border-top: 3px solid var(--path-hue); }
-  .role-row { transition: border-color 0.2s, transform 0.2s; }
-  .role-row:hover { border-color: color-mix(in srgb, var(--path-hue) 60%, var(--color-line)); transform: translateY(-1px); }
 
   /* faq */
   .faq[open] .faq-icon { transform: rotate(45deg); }
@@ -481,29 +433,14 @@ const pillarGroups = pillars.map((p) => ({ ...p, roles: careerPaths.filter((c) =
 </style>
 
 <script>
-  import { load, wireProgress } from '../utils/progress';
-
-  /* ---------- progress: path cards + continue ---------- */
-  wireProgress();
-  const last = load().last;
-  const cont = document.querySelector<HTMLAnchorElement>('[data-continue]');
-  if (cont && last) {
-    cont.href = last.href;
-    cont.dataset.href = last.href;
-    cont.dataset.title = last.title;
-    if (last.path) cont.dataset.path = last.path;
-    cont.querySelector('[data-continue-title]')!.textContent = last.title;
-    cont.hidden = false;
-  }
-
   /* ---------- search ---------- */
-  type Doc = { n: string; g: string; k: 'p' | 't' | 'a' | 'm'; u: string };
+  type Doc = { n: string; g: string; k: 't' | 'a' | 'm'; u: string };
   const root = document.querySelector<HTMLElement>('[data-search]');
   const input = document.querySelector<HTMLInputElement>('#home-search');
   const list = document.querySelector<HTMLUListElement>('#home-search-results');
   const docs = JSON.parse(document.querySelector('[data-search-index]')?.textContent || '[]') as Doc[];
-  const kindLabel = { p: 'Career path', t: 'Topic', a: 'Architecture', m: 'Tool' };
-  const kindHue = { p: 'var(--color-accent)', t: 'var(--hue-topics)', a: 'var(--hue-arch)', m: 'var(--hue-tools)' };
+  const kindLabel = { t: 'Topic', a: 'Architecture', m: 'Tool' };
+  const kindHue = { t: 'var(--hue-topics)', a: 'var(--hue-arch)', m: 'var(--hue-tools)' };
   let active = -1;
   let results: Doc[] = [];
 

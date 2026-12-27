@@ -1,23 +1,46 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
-import LessonArticle from '../../../components/LessonArticle.astro';
-import TopicPlayer from '../../../components/TopicPlayer.astro';
-import { topicCategories } from '../../../data/topics';
+import TopicDiagram from '../../../components/TopicDiagram.astro';
+import { topics } from '../../../data/library';
+import { cardId } from '../../../utils/slug';
 
 export function getStaticPaths() {
-  return topicCategories.map((category) => ({ params: { cat: category.slug }, props: { category } }));
+  return topics.map((topic, i) => ({ params: { cat: topic.category.slug }, props: { topic, next: topics[i + 1] } }));
 }
-const { category } = Astro.props;
+const { topic, next } = Astro.props;
+const { category, lessons } = topic;
 ---
 
 <Layout title={category.label} description={category.intro}>
-  <div class="container-page pt-12 pb-20 fade-up">
-    <nav aria-label="Breadcrumb" class="mx-auto max-w-3xl text-sm text-faint">
-      <a href="/paths" class="hover:text-ink">Career paths</a><span aria-hidden="true" class="mx-1.5">/</span>
-      <span class="text-muted">Lesson</span>
-    </nav>
-    <h1 class="mx-auto mt-4 mb-8 max-w-3xl text-4xl font-extrabold tracking-[-0.03em] sm:text-5xl">{category.label}</h1>
-    <LessonArticle category={category} items={category.items} full />
+  <div class="container-page max-w-4xl pt-12 fade-up">
+    <nav aria-label="Breadcrumb" class="text-sm text-faint"><a href="/topics" class="hover:text-ink">Topics</a><span aria-hidden="true" class="mx-1.5">/</span><span class="text-muted">{category.label}</span></nav>
+    <h1 class="mt-4 text-4xl font-extrabold tracking-[-0.03em] sm:text-5xl">{category.label}</h1>
+    <p class="mt-5 max-w-3xl text-lg leading-relaxed text-muted">{category.intro}</p>
+    <a href={lessons[0].href} class="btn btn-primary mt-7">Start with lesson 1 <span aria-hidden="true">&rarr;</span></a>
+
+    <figure class="mt-10 overflow-x-auto border-y border-line py-6" aria-label={`${category.label} at a glance`}>
+      <TopicDiagram slug={category.slug} diagram={category.diagram} />
+    </figure>
+
+    <h2 class="mt-12 text-2xl font-extrabold tracking-tight">{lessons.length} lessons</h2>
+    <ol class="mt-4 divide-y divide-line border-y border-line">
+      {lessons.map((l, i) => (
+        <li id={cardId(category.slug, l.item.name)} class="row scroll-mt-24">
+          <a href={l.href} class="group flex items-start gap-4 py-5 sm:gap-5">
+            <span class="w-6 shrink-0 pt-0.5 text-right font-mono text-sm text-faint">{i + 1}</span>
+            <span class="min-w-0 flex-1">
+              <span class="block text-lg font-bold group-hover:text-accent">{l.item.name}</span>
+              <span class="mt-1 block leading-relaxed text-muted">{l.item.desc}</span>
+            </span>
+            <span class="flex shrink-0 items-center gap-1.5 pt-1.5 font-mono text-xs text-accent"><svg viewBox="0 0 24 24" class="h-3 w-3" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg><span class="sr-only">Video, </span>{l.length}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+    {next && <p class="mt-10 text-muted">Next topic: <a href={next.href} class="font-semibold text-accent hover:underline">{next.category.label} &rarr;</a></p>}
   </div>
-  <TopicPlayer categories={topicCategories} />
 </Layout>
+
+<style>
+  .row:target { background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+</style>

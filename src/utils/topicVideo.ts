@@ -35,3 +35,6 @@ export const clock = (secs: number) => {
   const s = Math.round(secs);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
+
+/** Scripts spell some names out so they're pronounced properly; in writing they need their real names. */
+export const written = (s: string) => s.replace(/\bthe S S command\b/g, 'the ss command').replace('alt S V C', 'alt-svc').replace(/\bA B test/g, 'A/B test').replace(/\bHTTP ([123])\b/g, 'HTTP/$1');

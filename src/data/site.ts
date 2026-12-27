@@ -6,7 +6,7 @@ export const site = {
   role: 'Cloud Architect',
   company: 'Siemens',
   description:
-    'A free learning platform for Cloud, DevOps, DevSecOps and AI engineering: guided learning paths, plain-language lessons with diagrams and short videos, architecture patterns and hands-on tool guides. By Bhanu, Cloud Architect.',
+    'A free learning platform for Cloud, DevOps, DevSecOps and AI engineering: plain-language lessons with diagrams and short videos, architecture patterns and hands-on tool guides. By Bhanu, Cloud Architect.',
   email: 'bhanu08502@gmail.com',
   github: 'https://github.com/bhanu08502',
   linkedin: 'https://www.linkedin.com/in/kalijavedubhanu',
